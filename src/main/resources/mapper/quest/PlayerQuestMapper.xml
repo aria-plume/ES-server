@@ -1,0 +1,433 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.quest.mapper.PlayerQuestMapper">
+
+    <resultMap id="PlayerQuestResultMap" type="com.ariaplume.es.quest.entity.PlayerQuest">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="playerId" column="player_id"/>
+        <result property="questId" column="quest_id"/>
+        <result property="progress" column="progress"/>
+        <result property="status" column="status"/>
+        <result property="acceptedRound" column="accepted_round"/>
+        <result property="acceptedTurnSeq" column="accepted_turn_seq"/>
+        <result property="completedAt" column="completed_at"/>
+    </resultMap>
+
+    <resultMap id="PlayerQuestDetailResultMap" type="com.ariaplume.es.quest.entity.PlayerQuestDetail">
+        <id property="playerQuestId" column="player_quest_id"/>
+        <result property="questId" column="quest_id"/>
+        <result property="questCode" column="quest_code"/>
+        <result property="questName" column="quest_name"/>
+        <result property="background" column="background"/>
+        <result property="description" column="description"/>
+        <result property="rewardText" column="reward_text"/>
+        <result property="locationText" column="location_text"/>
+        <result property="difficultyLevel" column="difficulty_level"/>
+        <result property="checkAttributeTypes" column="check_attribute_types"/>
+        <result property="triggerType" column="trigger_type"/>
+        <result property="progress" column="progress"/>
+        <result property="targetCount" column="target_count"/>
+        <result property="progressMode" column="progress_mode"/>
+        <result property="status" column="status"/>
+        <result property="rewardCoins" column="reward_coins"/>
+        <result property="rewardPrestige" column="reward_prestige"/>
+        <result property="rewardItemCount" column="reward_item_count"/>
+        <result property="requiredCellId" column="required_cell_id"/>
+        <result property="requiredCellTag" column="required_cell_tag"/>
+        <result property="requiredQuestPointCode" column="required_quest_point_code"/>
+        <result property="requiredItemId" column="required_item_id"/>
+        <result property="requiredItemCategory" column="required_item_category"/>
+        <result property="requiredCoinCost" column="required_coin_cost"/>
+        <result property="requiredSocialCost" column="required_social_cost"/>
+        <result property="requiredPrestigeCost" column="required_prestige_cost"/>
+        <result property="requiredSuccessAttributes" column="required_success_attributes"/>
+        <result property="requiredPlayerRelation" column="required_player_relation"/>
+        <result property="requiredCheckFinalValue" column="required_check_final_value"/>
+        <result property="requiredAttributeType" column="required_attribute_type"/>
+        <result property="requiredAttributeValue" column="required_attribute_value"/>
+        <result property="requiredHistoryCellTag" column="required_history_cell_tag"/>
+        <result property="requiredMinTurnsAfterAccept" column="required_min_turns_after_accept"/>
+        <result property="requiredMaxTurnsAfterAccept" column="required_max_turns_after_accept"/>
+        <result property="failureSkipTurns" column="failure_skip_turns"/>
+        <result property="targetCountDiscountAttributeType" column="target_count_discount_attribute_type"/>
+        <result property="targetCountDiscountBelowValue" column="target_count_discount_below_value"/>
+        <result property="targetCountDiscountValue" column="target_count_discount_value"/>
+        <result property="acceptedRound" column="accepted_round"/>
+        <result property="acceptedTurnSeq" column="accepted_turn_seq"/>
+        <result property="completedSuccessAttributes" column="completed_success_attributes"/>
+        <result property="attemptedAttributes" column="attempted_attributes"/>
+        <result property="implementationStatus" column="implementation_status"/>
+        <result property="implementationNote" column="implementation_note"/>
+        <result property="completedAt" column="completed_at"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.quest.entity.PlayerQuest"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO player_quest (
+        game_id,
+        player_id,
+        quest_id,
+        progress,
+        status,
+        accepted_round,
+        accepted_turn_seq,
+        completed_at
+        )
+        VALUES (
+        #{gameId},
+        #{playerId},
+        #{questId},
+        #{progress},
+        #{status},
+        #{acceptedRound},
+        #{acceptedTurnSeq},
+        #{completedAt}
+        )
+    </insert>
+
+    <select id="selectByGamePlayerAndQuest" resultMap="PlayerQuestResultMap">
+        SELECT id, game_id, player_id, quest_id, progress, status, accepted_round, accepted_turn_seq, completed_at
+        FROM player_quest
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND quest_id = #{questId}
+        LIMIT 1
+    </select>
+
+    <select id="countInProgressByGameAndPlayer" resultType="int">
+        SELECT COUNT(*)
+        FROM player_quest pq
+        INNER JOIN quest_config qc ON pq.quest_id = qc.id
+        WHERE pq.game_id = #{gameId}
+        AND pq.player_id = #{playerId}
+        AND pq.status = 'IN_PROGRESS'
+        AND qc.quest_pool_type != 'TREASURE'
+    </select>
+
+    <select id="selectDetailsByGameAndPlayer" resultMap="PlayerQuestDetailResultMap">
+        SELECT
+        pq.id AS player_quest_id,
+        qc.id AS quest_id,
+        qc.quest_code,
+        qc.quest_name,
+        qc.background,
+        qc.description,
+        qc.reward_text,
+        qc.location_text,
+        qc.difficulty_level,
+        qc.check_attribute_types,
+        qc.trigger_type,
+        COALESCE(pq.progress, 0) AS progress,
+        qc.target_count,
+        qc.progress_mode,
+        COALESCE(pq.status, 'IN_PROGRESS') AS status,
+        qc.reward_coins,
+        qc.reward_prestige,
+        qc.reward_item_count,
+        qc.required_cell_id,
+        qc.required_cell_tag,
+        qc.required_quest_point_code,
+        qc.required_item_id,
+        qc.required_item_category,
+        qc.required_coin_cost,
+        qc.required_social_cost,
+        qc.required_prestige_cost,
+        qc.required_success_attributes,
+        qc.required_player_relation,
+        qc.required_check_final_value,
+        qc.required_attribute_type,
+        qc.required_attribute_value,
+        qc.required_history_cell_tag,
+        qc.required_min_turns_after_accept,
+        qc.required_max_turns_after_accept,
+        qc.failure_skip_turns,
+        qc.target_count_discount_attribute_type,
+        qc.target_count_discount_below_value,
+        qc.target_count_discount_value,
+        pq.accepted_round,
+        pq.accepted_turn_seq,
+        (
+        SELECT GROUP_CONCAT(pqcp.attribute_type ORDER BY pqcp.attribute_type SEPARATOR ',')
+        FROM player_quest_check_progress pqcp
+        WHERE pqcp.player_quest_id = pq.id
+        AND pqcp.success = 1
+        ) AS completed_success_attributes,
+        (
+        SELECT GROUP_CONCAT(pqcp.attribute_type ORDER BY pqcp.attribute_type SEPARATOR ',')
+        FROM player_quest_check_progress pqcp
+        WHERE pqcp.player_quest_id = pq.id
+        ) AS attempted_attributes,
+        qc.implementation_status,
+        qc.implementation_note,
+        pq.completed_at
+        FROM quest_config qc
+        LEFT JOIN player_quest pq
+        ON pq.quest_id = qc.id
+        AND pq.game_id = #{gameId}
+        AND pq.player_id = #{playerId}
+        WHERE qc.enabled = 1
+        ORDER BY qc.id ASC
+    </select>
+
+    <select id="selectAcceptedDetailsByGameAndPlayer" resultMap="PlayerQuestDetailResultMap">
+        SELECT
+        pq.id AS player_quest_id,
+        qc.id AS quest_id,
+        qc.quest_code,
+        qc.quest_name,
+        qc.background,
+        qc.description,
+        qc.reward_text,
+        qc.location_text,
+        qc.difficulty_level,
+        qc.check_attribute_types,
+        qc.trigger_type,
+        pq.progress,
+        qc.target_count,
+        qc.progress_mode,
+        pq.status,
+        qc.reward_coins,
+        qc.reward_prestige,
+        qc.reward_item_count,
+        qc.required_cell_id,
+        qc.required_cell_tag,
+        qc.required_quest_point_code,
+        qc.required_item_id,
+        qc.required_item_category,
+        qc.required_coin_cost,
+        qc.required_social_cost,
+        qc.required_prestige_cost,
+        qc.required_success_attributes,
+        qc.required_player_relation,
+        qc.required_check_final_value,
+        qc.required_attribute_type,
+        qc.required_attribute_value,
+        qc.required_history_cell_tag,
+        qc.required_min_turns_after_accept,
+        qc.required_max_turns_after_accept,
+        qc.failure_skip_turns,
+        qc.target_count_discount_attribute_type,
+        qc.target_count_discount_below_value,
+        qc.target_count_discount_value,
+        pq.accepted_round,
+        pq.accepted_turn_seq,
+        (
+        SELECT GROUP_CONCAT(pqcp.attribute_type ORDER BY pqcp.attribute_type SEPARATOR ',')
+        FROM player_quest_check_progress pqcp
+        WHERE pqcp.player_quest_id = pq.id
+        AND pqcp.success = 1
+        ) AS completed_success_attributes,
+        (
+        SELECT GROUP_CONCAT(pqcp.attribute_type ORDER BY pqcp.attribute_type SEPARATOR ',')
+        FROM player_quest_check_progress pqcp
+        WHERE pqcp.player_quest_id = pq.id
+        ) AS attempted_attributes,
+        qc.implementation_status,
+        qc.implementation_note,
+        pq.completed_at
+        FROM player_quest pq
+        INNER JOIN quest_config qc ON pq.quest_id = qc.id
+        WHERE pq.game_id = #{gameId}
+        AND pq.player_id = #{playerId}
+        AND pq.status = 'IN_PROGRESS'
+        AND qc.enabled = 1
+        ORDER BY pq.id ASC
+    </select>
+
+    <select id="selectInProgressDetailByTriggerType" resultMap="PlayerQuestDetailResultMap">
+        SELECT
+        pq.id AS player_quest_id,
+        qc.id AS quest_id,
+        qc.quest_code,
+        qc.quest_name,
+        qc.background,
+        qc.description,
+        qc.reward_text,
+        qc.location_text,
+        qc.difficulty_level,
+        qc.check_attribute_types,
+        qc.trigger_type,
+        pq.progress,
+        qc.target_count,
+        qc.progress_mode,
+        pq.status,
+        qc.reward_coins,
+        qc.reward_prestige,
+        qc.reward_item_count,
+        qc.required_cell_id,
+        qc.required_cell_tag,
+        qc.required_quest_point_code,
+        qc.required_item_id,
+        qc.required_item_category,
+        qc.required_coin_cost,
+        qc.required_social_cost,
+        qc.required_prestige_cost,
+        qc.required_success_attributes,
+        qc.required_player_relation,
+        qc.required_check_final_value,
+        qc.required_attribute_type,
+        qc.required_attribute_value,
+        qc.required_history_cell_tag,
+        qc.required_min_turns_after_accept,
+        qc.required_max_turns_after_accept,
+        qc.failure_skip_turns,
+        qc.target_count_discount_attribute_type,
+        qc.target_count_discount_below_value,
+        qc.target_count_discount_value,
+        pq.accepted_round,
+        pq.accepted_turn_seq,
+        (
+        SELECT GROUP_CONCAT(pqcp.attribute_type ORDER BY pqcp.attribute_type SEPARATOR ',')
+        FROM player_quest_check_progress pqcp
+        WHERE pqcp.player_quest_id = pq.id
+        AND pqcp.success = 1
+        ) AS completed_success_attributes,
+        (
+        SELECT GROUP_CONCAT(pqcp.attribute_type ORDER BY pqcp.attribute_type SEPARATOR ',')
+        FROM player_quest_check_progress pqcp
+        WHERE pqcp.player_quest_id = pq.id
+        ) AS attempted_attributes,
+        qc.implementation_status,
+        qc.implementation_note,
+        pq.completed_at
+        FROM player_quest pq
+        INNER JOIN quest_config qc ON pq.quest_id = qc.id
+        WHERE pq.game_id = #{gameId}
+        AND pq.player_id = #{playerId}
+        AND pq.status = 'IN_PROGRESS'
+        AND qc.enabled = 1
+        AND qc.trigger_type = #{triggerType}
+        <if test="questId != null">
+            AND pq.quest_id = #{questId}
+        </if>
+        ORDER BY pq.id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectStealableInProgressQuest" resultMap="PlayerQuestDetailResultMap">
+        SELECT
+        pq.id AS player_quest_id,
+        qc.id AS quest_id,
+        qc.quest_code,
+        qc.quest_name,
+        qc.background,
+        qc.description,
+        qc.reward_text,
+        qc.location_text,
+        qc.difficulty_level,
+        qc.check_attribute_types,
+        qc.trigger_type,
+        pq.progress,
+        qc.target_count,
+        qc.progress_mode,
+        pq.status,
+        qc.reward_coins,
+        qc.reward_prestige,
+        qc.reward_item_count,
+        qc.required_cell_id,
+        qc.required_cell_tag,
+        qc.required_quest_point_code,
+        qc.required_item_id,
+        qc.required_item_category,
+        qc.required_coin_cost,
+        qc.required_social_cost,
+        qc.required_prestige_cost,
+        qc.required_success_attributes,
+        qc.required_player_relation,
+        qc.required_check_final_value,
+        qc.required_attribute_type,
+        qc.required_attribute_value,
+        qc.required_history_cell_tag,
+        qc.required_min_turns_after_accept,
+        qc.required_max_turns_after_accept,
+        qc.failure_skip_turns,
+        qc.target_count_discount_attribute_type,
+        qc.target_count_discount_below_value,
+        qc.target_count_discount_value,
+        pq.accepted_round,
+        pq.accepted_turn_seq,
+        (
+        SELECT GROUP_CONCAT(pqcp.attribute_type ORDER BY pqcp.attribute_type SEPARATOR ',')
+        FROM player_quest_check_progress pqcp
+        WHERE pqcp.player_quest_id = pq.id
+        AND pqcp.success = 1
+        ) AS completed_success_attributes,
+        (
+        SELECT GROUP_CONCAT(pqcp.attribute_type ORDER BY pqcp.attribute_type SEPARATOR ',')
+        FROM player_quest_check_progress pqcp
+        WHERE pqcp.player_quest_id = pq.id
+        ) AS attempted_attributes,
+        qc.implementation_status,
+        qc.implementation_note,
+        pq.completed_at
+        FROM player_quest pq
+        INNER JOIN quest_config qc ON pq.quest_id = qc.id
+        WHERE pq.game_id = #{gameId}
+        AND pq.player_id = #{playerId}
+        AND pq.status = 'IN_PROGRESS'
+        AND qc.enabled = 1
+        AND (qc.trigger_type IS NULL OR qc.trigger_type != 'TREASURE')
+        <if test="questId != null">
+            AND pq.quest_id = #{questId}
+        </if>
+        ORDER BY pq.id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectInProgressDetailById" resultMap="PlayerQuestDetailResultMap">
+        SELECT
+        pq.id AS player_quest_id, qc.id AS quest_id, qc.quest_code, qc.quest_name,
+        qc.background, qc.description, qc.reward_text, qc.location_text,
+        qc.difficulty_level, qc.check_attribute_types, qc.trigger_type, pq.progress,
+        qc.target_count, qc.progress_mode, pq.status, qc.reward_coins, qc.reward_prestige,
+        qc.reward_item_count, qc.required_cell_id, qc.required_cell_tag,
+        qc.required_quest_point_code, qc.required_item_id, qc.required_item_category,
+        qc.required_coin_cost, qc.required_social_cost, qc.required_prestige_cost,
+        qc.required_success_attributes, qc.required_player_relation,
+        qc.required_check_final_value, qc.required_attribute_type, qc.required_attribute_value,
+        qc.required_history_cell_tag, qc.required_min_turns_after_accept,
+        qc.required_max_turns_after_accept, qc.failure_skip_turns,
+        qc.target_count_discount_attribute_type, qc.target_count_discount_below_value,
+        qc.target_count_discount_value, pq.accepted_round, pq.accepted_turn_seq,
+        (
+        SELECT GROUP_CONCAT(pqcp.attribute_type ORDER BY pqcp.attribute_type SEPARATOR ',')
+        FROM player_quest_check_progress pqcp
+        WHERE pqcp.player_quest_id = pq.id
+        AND pqcp.success = 1
+        ) AS completed_success_attributes,
+        (
+        SELECT GROUP_CONCAT(pqcp.attribute_type ORDER BY pqcp.attribute_type SEPARATOR ',')
+        FROM player_quest_check_progress pqcp
+        WHERE pqcp.player_quest_id = pq.id
+        ) AS attempted_attributes,
+        qc.implementation_status, qc.implementation_note, pq.completed_at
+        FROM player_quest pq
+        INNER JOIN quest_config qc ON pq.quest_id = qc.id
+        WHERE pq.id = #{playerQuestId} AND pq.status = 'IN_PROGRESS' AND qc.enabled = 1
+        LIMIT 1
+    </select>
+
+    <update id="updatePlayerId">
+        UPDATE player_quest
+        SET player_id = #{playerId}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateProgressAndStatus">
+        UPDATE player_quest
+        SET progress = #{progress},
+        status = #{status},
+        completed_at = CASE
+        WHEN #{status} = 'COMPLETED' AND completed_at IS NULL THEN NOW()
+        ELSE completed_at
+        END
+        WHERE id = #{id}
+    </update>
+
+</mapper>

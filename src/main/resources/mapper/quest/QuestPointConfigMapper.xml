@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.quest.mapper.QuestPointConfigMapper">
+
+    <resultMap id="QuestPointConfigResultMap" type="com.ariaplume.es.quest.entity.QuestPointConfig">
+        <id property="id" column="id"/>
+        <result property="mapId" column="map_id"/>
+        <result property="cellId" column="cell_id"/>
+        <result property="requiredCellTag" column="required_cell_tag"/>
+        <result property="pointCode" column="point_code"/>
+        <result property="pointName" column="point_name"/>
+        <result property="enabled" column="enabled"/>
+    </resultMap>
+
+    <select id="selectById" resultMap="QuestPointConfigResultMap">
+        SELECT id, map_id, cell_id, required_cell_tag, point_code, point_name, enabled
+        FROM quest_point_config WHERE id = #{id}
+    </select>
+
+    <select id="selectEnabledByMapAndCell" resultMap="QuestPointConfigResultMap">
+        SELECT qpc.id,
+               qpc.map_id,
+               COALESCE(qpc.cell_id, c.id) AS cell_id,
+               qpc.required_cell_tag,
+               qpc.point_code,
+               qpc.point_name,
+               qpc.enabled
+        FROM quest_point_config qpc
+        INNER JOIN map_cell c ON c.id = #{cellId}
+        WHERE qpc.map_id = #{mapId}
+        AND qpc.enabled = 1
+        AND (
+            qpc.cell_id = #{cellId}
+            OR (
+                qpc.required_cell_tag IS NOT NULL
+                AND FIND_IN_SET(
+                    qpc.required_cell_tag COLLATE utf8mb4_unicode_ci,
+                    REPLACE(COALESCE(c.interaction_tags, '') COLLATE utf8mb4_unicode_ci, ' ', '')
+                ) > 0
+            )
+        )
+        ORDER BY CASE WHEN qpc.cell_id = #{cellId} THEN 0 ELSE 1 END, qpc.id ASC
+        LIMIT 1
+    </select>
+
+</mapper>

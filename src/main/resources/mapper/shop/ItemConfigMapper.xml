@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.shop.mapper.ItemConfigMapper">
+
+    <resultMap id="ItemConfigResultMap" type="com.ariaplume.es.shop.entity.ItemConfig">
+        <id property="id" column="id"/>
+        <result property="itemName" column="item_name"/>
+        <result property="itemType" column="item_type"/>
+        <result property="itemCategory" column="item_category"/>
+        <result property="buyPrice" column="buy_price"/>
+        <result property="sellPrice" column="sell_price"/>
+        <result property="description" column="description"/>
+        <result property="itemTag" column="item_tag"/>
+        <result property="purchasable" column="purchasable"/>
+        <result property="deckType" column="deck_type"/>
+        <result property="deckCopyCount" column="deck_copy_count"/>
+        <result property="attrStrengthDelta" column="attr_strength_delta"/>
+        <result property="attrSpeedDelta" column="attr_speed_delta"/>
+        <result property="attrSocialDelta" column="attr_social_delta"/>
+        <result property="attrCharmDelta" column="attr_charm_delta"/>
+        <result property="attrMagicDelta" column="attr_magic_delta"/>
+        <result property="attrMindDelta" column="attr_mind_delta"/>
+        <result property="attributeDurationType" column="attribute_duration_type"/>
+        <result property="attributeDurationValue" column="attribute_duration_value"/>
+        <result property="specialEffectId" column="special_effect_id"/>
+        <result property="effectType" column="effect_type"/>
+        <result property="effectAttribute" column="effect_attribute"/>
+        <result property="effectValue" column="effect_value"/>
+        <result property="effectConfig" column="effect_config"/>
+        <result property="sourceRow" column="source_row"/>
+        <result property="enabled" column="enabled"/>
+    </resultMap>
+
+    <select id="selectRandomEnabled" resultMap="ItemConfigResultMap">
+        SELECT id, item_name, item_type, item_category, buy_price, sell_price, description,
+        item_tag, purchasable, deck_type, deck_copy_count,
+        attr_strength_delta, attr_speed_delta, attr_social_delta, attr_charm_delta,
+        attr_magic_delta, attr_mind_delta, attribute_duration_type, attribute_duration_value,
+        special_effect_id, effect_type, effect_attribute, effect_value,
+        effect_config, source_row, enabled
+        FROM item_config
+        WHERE enabled = 1
+        AND purchasable = 1
+        AND deck_type = 'SHOP'
+        AND buy_price IS NOT NULL
+        ORDER BY RAND()
+        LIMIT 1
+    </select>
+
+    <select id="selectRandomShopItem" resultMap="ItemConfigResultMap">
+        SELECT id, item_name, item_type, item_category, buy_price, sell_price, description,
+        item_tag, purchasable, deck_type, deck_copy_count,
+        attr_strength_delta, attr_speed_delta, attr_social_delta, attr_charm_delta,
+        attr_magic_delta, attr_mind_delta, attribute_duration_type, attribute_duration_value,
+        special_effect_id, effect_type, effect_attribute, effect_value,
+        effect_config, source_row, enabled
+        FROM item_config
+        WHERE enabled = 1
+        AND purchasable = 1
+        AND deck_type = 'SHOP'
+        AND buy_price IS NOT NULL
+        <if test="excludeItemIds != null and excludeItemIds.size() > 0">
+            AND id NOT IN
+            <foreach collection="excludeItemIds" item="excludeItemId" open="(" separator="," close=")">
+                #{excludeItemId}
+            </foreach>
+        </if>
+        ORDER BY RAND()
+        LIMIT 1
+    </select>
+
+    <select id="selectById" resultMap="ItemConfigResultMap">
+        SELECT id, item_name, item_type, item_category, buy_price, sell_price, description,
+        item_tag, purchasable, deck_type, deck_copy_count,
+        attr_strength_delta, attr_speed_delta, attr_social_delta, attr_charm_delta,
+        attr_magic_delta, attr_mind_delta, attribute_duration_type, attribute_duration_value,
+        special_effect_id, effect_type, effect_attribute, effect_value,
+        effect_config, source_row, enabled
+        FROM item_config
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectBySpecialEffectId" resultMap="ItemConfigResultMap">
+        SELECT id, item_name, item_type, item_category, buy_price, sell_price, description,
+        item_tag, purchasable, deck_type, deck_copy_count,
+        attr_strength_delta, attr_speed_delta, attr_social_delta, attr_charm_delta,
+        attr_magic_delta, attr_mind_delta, attribute_duration_type, attribute_duration_value,
+        special_effect_id, effect_type, effect_attribute, effect_value,
+        effect_config, source_row, enabled
+        FROM item_config
+        WHERE enabled = 1
+        AND special_effect_id = #{specialEffectId}
+        ORDER BY id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectEnabledAll" resultMap="ItemConfigResultMap">
+        SELECT id, item_name, item_type, item_category, buy_price, sell_price, description,
+        item_tag, purchasable, deck_type, deck_copy_count,
+        attr_strength_delta, attr_speed_delta, attr_social_delta, attr_charm_delta,
+        attr_magic_delta, attr_mind_delta, attribute_duration_type, attribute_duration_value,
+        special_effect_id, effect_type, effect_attribute, effect_value,
+        effect_config, source_row, enabled
+        FROM item_config
+        WHERE enabled = 1
+        ORDER BY id ASC
+    </select>
+
+</mapper>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.map.mapper.MapEdgeMapper">
+
+    <resultMap id="MapEdgeResultMap" type="com.ariaplume.es.map.entity.MapEdge">
+        <id property="id" column="id"/>
+        <result property="mapId" column="map_id"/>
+        <result property="fromCellId" column="from_cell_id"/>
+        <result property="toCellId" column="to_cell_id"/>
+        <result property="edgeType" column="edge_type"/>
+        <result property="passable" column="passable"/>
+        <result property="requiredAbility" column="required_ability"/>
+        <result property="requiredItemId" column="required_item_id"/>
+    </resultMap>
+
+    <select id="selectByMapId" resultMap="MapEdgeResultMap">
+        SELECT id, map_id, from_cell_id, to_cell_id, edge_type, passable, required_ability, required_item_id
+        FROM map_edge
+        WHERE map_id = #{mapId}
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectBetweenCells" resultMap="MapEdgeResultMap">
+        SELECT id, map_id, from_cell_id, to_cell_id, edge_type, passable, required_ability, required_item_id
+        FROM map_edge
+        WHERE map_id = #{mapId}
+        AND (
+        (from_cell_id = #{fromCellId} AND to_cell_id = #{toCellId})
+        OR (from_cell_id = #{toCellId} AND to_cell_id = #{fromCellId})
+        )
+        LIMIT 1
+    </select>
+
+</mapper>

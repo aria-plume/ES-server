@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.work.mapper.WorkConfigMapper">
+
+    <resultMap id="WorkConfigResultMap" type="com.ariaplume.es.work.entity.WorkConfig">
+        <id property="id" column="id"/>
+        <result property="cellId" column="cell_id"/>
+        <result property="requiredCellTag" column="required_cell_tag"/>
+        <result property="attributeType" column="attribute_type"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="socialCost" column="social_cost"/>
+        <result property="rewardCoins" column="reward_coins"/>
+    </resultMap>
+
+    <select id="selectByCellId" resultMap="WorkConfigResultMap">
+        SELECT wc.id,
+               COALESCE(wc.cell_id, c.id) AS cell_id,
+               wc.required_cell_tag,
+               wc.attribute_type,
+               wc.difficulty,
+               wc.social_cost,
+               wc.reward_coins
+        FROM work_config wc
+        INNER JOIN map_cell c ON c.id = #{cellId}
+        WHERE (
+            wc.cell_id = #{cellId}
+            OR (
+                wc.required_cell_tag IS NOT NULL
+                AND FIND_IN_SET(
+                    wc.required_cell_tag COLLATE utf8mb4_unicode_ci,
+                    REPLACE(COALESCE(c.interaction_tags, '') COLLATE utf8mb4_unicode_ci, ' ', '')
+                ) > 0
+            )
+        )
+        ORDER BY CASE WHEN wc.cell_id = #{cellId} THEN 0 ELSE 1 END, wc.id ASC
+        LIMIT 1
+    </select>
+
+</mapper>

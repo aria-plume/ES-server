@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.character.mapper.CharacterConfigMapper">
+    <resultMap id="CharacterConfigResultMap" type="com.ariaplume.es.character.entity.CharacterConfig">
+        <id property="id" column="id"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="characterType" column="character_type"/>
+        <result property="title" column="title"/>
+        <result property="attrStrength" column="attr_strength"/>
+        <result property="attrSpeed" column="attr_speed"/>
+        <result property="attrSocial" column="attr_social"/>
+        <result property="attrCharm" column="attr_charm"/>
+        <result property="attrMagic" column="attr_magic"/>
+        <result property="attrMind" column="attr_mind"/>
+        <result property="description" column="description"/>
+        <result property="background" column="background"/>
+        <result property="skillName" column="skill_name"/>
+        <result property="skillText" column="skill_text"/>
+        <result property="skillEffectId" column="skill_effect_id"/>
+        <result property="implementationStatus" column="implementation_status"/>
+        <result property="sourceRow" column="source_row"/>
+        <result property="enabled" column="enabled"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="selectById" resultMap="CharacterConfigResultMap">
+        SELECT
+        id,
+        code,
+        name,
+        character_type,
+        title,
+        attr_strength,
+        attr_speed,
+        attr_social,
+        attr_charm,
+        attr_magic,
+        attr_mind,
+        description,
+        background,
+        skill_name,
+        skill_text,
+        skill_effect_id,
+        implementation_status,
+        source_row,
+        enabled,
+        created_at,
+        updated_at
+        FROM character_config
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectEnabledAll" resultMap="CharacterConfigResultMap">
+        SELECT
+        id,
+        code,
+        name,
+        character_type,
+        title,
+        attr_strength,
+        attr_speed,
+        attr_social,
+        attr_charm,
+        attr_magic,
+        attr_mind,
+        description,
+        background,
+        skill_name,
+        skill_text,
+        skill_effect_id,
+        implementation_status,
+        source_row,
+        enabled,
+        created_at,
+        updated_at
+        FROM character_config
+        WHERE enabled = 1
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectEnabledInitial" resultMap="CharacterConfigResultMap">
+        SELECT
+        id,
+        code,
+        name,
+        character_type,
+        title,
+        attr_strength,
+        attr_speed,
+        attr_social,
+        attr_charm,
+        attr_magic,
+        attr_mind,
+        description,
+        background,
+        skill_name,
+        skill_text,
+        skill_effect_id,
+        implementation_status,
+        source_row,
+        enabled,
+        created_at,
+        updated_at
+        FROM character_config
+        WHERE enabled = 1
+        AND character_type = 'INITIAL'
+        ORDER BY id ASC
+    </select>
+
+</mapper>

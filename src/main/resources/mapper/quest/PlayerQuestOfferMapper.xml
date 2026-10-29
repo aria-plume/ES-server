@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.quest.mapper.PlayerQuestOfferMapper">
+
+    <resultMap id="PlayerQuestOfferResultMap" type="com.ariaplume.es.quest.entity.PlayerQuestOffer">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="playerId" column="player_id"/>
+        <result property="slotNo" column="slot_no"/>
+        <result property="questId" column="quest_id"/>
+    </resultMap>
+
+    <resultMap id="PlayerQuestOfferDetailResultMap" type="com.ariaplume.es.quest.entity.PlayerQuestOfferDetail">
+        <id property="offerId" column="offer_id"/>
+        <result property="questId" column="quest_id"/>
+        <result property="slotNo" column="slot_no"/>
+        <result property="questCode" column="quest_code"/>
+        <result property="questName" column="quest_name"/>
+        <result property="background" column="background"/>
+        <result property="description" column="description"/>
+        <result property="rewardText" column="reward_text"/>
+        <result property="locationText" column="location_text"/>
+        <result property="difficultyLevel" column="difficulty_level"/>
+        <result property="checkAttributeTypes" column="check_attribute_types"/>
+        <result property="triggerType" column="trigger_type"/>
+        <result property="targetCount" column="target_count"/>
+        <result property="rewardCoins" column="reward_coins"/>
+        <result property="rewardPrestige" column="reward_prestige"/>
+        <result property="rewardItemCount" column="reward_item_count"/>
+        <result property="requiredCellId" column="required_cell_id"/>
+        <result property="requiredCellTag" column="required_cell_tag"/>
+        <result property="requiredQuestPointCode" column="required_quest_point_code"/>
+        <result property="requiredItemId" column="required_item_id"/>
+        <result property="requiredItemCategory" column="required_item_category"/>
+        <result property="requiredCoinCost" column="required_coin_cost"/>
+        <result property="requiredSocialCost" column="required_social_cost"/>
+        <result property="requiredPrestigeCost" column="required_prestige_cost"/>
+        <result property="requiredAttributeType" column="required_attribute_type"/>
+        <result property="requiredAttributeValue" column="required_attribute_value"/>
+        <result property="implementationStatus" column="implementation_status"/>
+        <result property="implementationNote" column="implementation_note"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.quest.entity.PlayerQuestOffer"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO player_quest_offer (
+        game_id,
+        player_id,
+        slot_no,
+        quest_id
+        )
+        VALUES (
+        #{gameId},
+        #{playerId},
+        #{slotNo},
+        #{questId}
+        )
+    </insert>
+
+    <select id="selectByGamePlayerAndSlot" resultMap="PlayerQuestOfferResultMap">
+        SELECT id, game_id, player_id, slot_no, quest_id
+        FROM player_quest_offer
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND slot_no = #{slotNo}
+        LIMIT 1
+    </select>
+
+    <select id="selectDetailsByGameAndPlayer" resultMap="PlayerQuestOfferDetailResultMap">
+        SELECT
+        pqo.id AS offer_id,
+        qc.id AS quest_id,
+        pqo.slot_no,
+        qc.quest_code,
+        qc.quest_name,
+        qc.background,
+        qc.description,
+        qc.reward_text,
+        qc.location_text,
+        qc.difficulty_level,
+        qc.check_attribute_types,
+        qc.trigger_type,
+        qc.target_count,
+        qc.reward_coins,
+        qc.reward_prestige,
+        qc.reward_item_count,
+        qc.required_cell_id,
+        qc.required_cell_tag,
+        qc.required_quest_point_code,
+        qc.required_item_id,
+        qc.required_item_category,
+        qc.required_coin_cost,
+        qc.required_social_cost,
+        qc.required_prestige_cost,
+        qc.required_attribute_type,
+        qc.required_attribute_value,
+        qc.implementation_status,
+        qc.implementation_note
+        FROM player_quest_offer pqo
+        INNER JOIN quest_config qc ON pqo.quest_id = qc.id
+        WHERE pqo.game_id = #{gameId}
+        AND pqo.player_id = #{playerId}
+        AND qc.enabled = 1
+        ORDER BY pqo.slot_no ASC
+    </select>
+
+    <select id="countByGameAndPlayer" resultType="int">
+        SELECT COUNT(*)
+        FROM player_quest_offer
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM player_quest_offer
+        WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByGameAndPlayer">
+        DELETE FROM player_quest_offer
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+    </delete>
+
+</mapper>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ariaplume.es.quest.mapper.QuestPresentationMapper">
+    <select id="selectContinuousEvidence" resultType="com.ariaplume.es.quest.mapper.QuestPresentationMapper$ContinuousEvidence">
+        SELECT COALESCE(SUM(CASE WHEN quest_resolution='SUCCESS_REWARDED' THEN 1 ELSE 0 END),0) AS success_count,
+               COALESCE(SUM(CASE WHEN quest_resolution='FAILURE_RETAINED' THEN 1 ELSE 0 END),0) AS retained_count,
+               COUNT(*) AS final_count,
+               COALESCE(SUM(CASE WHEN quest_resolution IS NULL THEN 1 ELSE 0 END),0) AS unknown_count,
+               (SELECT c.quest_resolution FROM pending_game_check c
+                WHERE c.player_quest_id=#{playerQuestId} AND c.status='COMPLETED' ORDER BY c.id DESC LIMIT 1) AS last_resolution
+        FROM pending_game_check WHERE player_quest_id=#{playerQuestId} AND status='COMPLETED'
+    </select>
+    <select id="selectOwnedQuest" resultType="com.ariaplume.es.quest.entity.PlayerQuest">
+        SELECT id, game_id, player_id, quest_id, progress, status, accepted_round, accepted_turn_seq, completed_at
+        FROM player_quest
+        WHERE id = #{playerQuestId} AND game_id = #{gameId} AND player_id = #{playerId}
+    </select>
+    <select id="selectChecks" resultType="com.ariaplume.es.quest.mapper.QuestPresentationMapper$CheckEvidence">
+        SELECT attribute_type, success FROM player_quest_check_progress
+        WHERE player_quest_id = #{playerQuestId} ORDER BY attribute_type
+    </select>
+    <select id="selectQuestStates" resultType="com.ariaplume.es.quest.mapper.QuestPresentationMapper$QuestState">
+        SELECT p.id AS player_quest_id, p.progress, p.status,
+               (SELECT COUNT(*) FROM player_quest_check_progress c WHERE c.player_quest_id=p.id) AS attempt_count,
+               (SELECT COUNT(*) FROM player_quest_check_progress c WHERE c.player_quest_id=p.id AND c.success=1) AS success_count
+        FROM player_quest p WHERE p.game_id=#{gameId} AND p.player_id=#{playerId} ORDER BY p.id
+    </select>
+    <select id="selectEventObjectives" resultType="com.ariaplume.es.quest.mapper.QuestPresentationMapper$EventEvidence">
+        SELECT c.objective_no, c.event_type, c.required_result_type AS result_type,
+               c.required_cell_tag AS cell_tag, c.required_object_type AS object_type,
+               c.required_object_code AS object_code, c.target_count,
+               COALESCE(p.completed_count, 0) AS current_value
+        FROM quest_event_objective_config c
+        LEFT JOIN player_quest_objective_progress p
+          ON p.objective_id = c.id AND p.player_quest_id = #{playerQuestId}
+        WHERE c.quest_id = #{questId} AND c.enabled = 1 ORDER BY c.objective_no
+    </select>
+</mapper>

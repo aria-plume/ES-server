@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.shop.mapper.ShopShelfMapper">
+
+    <resultMap id="ShopShelfItemResultMap" type="com.ariaplume.es.shop.entity.ShopShelfItem">
+        <id property="shelfSlotId" column="shelf_slot_id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="cellId" column="cell_id"/>
+        <result property="slotNo" column="slot_no"/>
+        <result property="itemId" column="item_id"/>
+        <result property="itemCardId" column="item_card_id"/>
+        <result property="itemName" column="item_name"/>
+        <result property="itemType" column="item_type"/>
+        <result property="itemCategory" column="item_category"/>
+        <result property="buyPrice" column="buy_price"/>
+        <result property="sellPrice" column="sell_price"/>
+        <result property="description" column="description"/>
+        <result property="itemTag" column="item_tag"/>
+    </resultMap>
+
+    <select id="selectShelfItems" resultMap="ShopShelfItemResultMap">
+        SELECT
+        ss.id AS shelf_slot_id,
+        ss.game_id,
+        ss.cell_id,
+        ss.slot_no,
+        i.id AS item_id,
+        ss.item_card_id,
+        i.item_name,
+        i.item_type,
+        i.item_category,
+        i.buy_price,
+        i.sell_price,
+        i.description,
+        i.item_tag
+        FROM shop_shelf ss
+        INNER JOIN item_config i ON ss.item_id = i.id
+        WHERE ss.game_id = #{gameId}
+        AND ss.cell_id = #{cellId}
+        AND i.enabled = 1
+        ORDER BY ss.slot_no ASC
+    </select>
+
+    <select id="countShelfItems" resultType="int">
+        SELECT COUNT(*)
+        FROM shop_shelf
+        WHERE game_id = #{gameId}
+        AND cell_id = #{cellId}
+    </select>
+
+    <select id="selectById" resultMap="ShopShelfItemResultMap">
+        SELECT
+        ss.id AS shelf_slot_id,
+        ss.game_id,
+        ss.cell_id,
+        ss.slot_no,
+        i.id AS item_id,
+        ss.item_card_id,
+        i.item_name,
+        i.item_type,
+        i.item_category,
+        i.buy_price,
+        i.sell_price,
+        i.description,
+        i.item_tag
+        FROM shop_shelf ss
+        INNER JOIN item_config i ON ss.item_id = i.id
+        WHERE ss.id = #{shelfSlotId}
+        AND i.enabled = 1
+        LIMIT 1
+    </select>
+
+    <insert id="insertShelfItem">
+        INSERT INTO shop_shelf (
+        game_id,
+        cell_id,
+        slot_no,
+        item_id
+        , item_card_id
+        )
+        VALUES (
+        #{gameId},
+        #{cellId},
+        #{slotNo},
+        #{itemId},
+        #{itemCardId}
+        )
+    </insert>
+
+    <update id="updateItemId">
+        UPDATE shop_shelf
+        SET item_id = #{itemId},
+        item_card_id = #{itemCardId}
+        WHERE id = #{shelfSlotId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM shop_shelf
+        WHERE id = #{shelfSlotId}
+    </delete>
+
+</mapper>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.user.mapper.AppUserMapper">
+
+    <resultMap id="AppUserResultMap" type="com.ariaplume.es.user.entity.AppUser">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="passwordHash" column="password_hash"/>
+        <result property="nickname" column="nickname"/>
+        <result property="avatarUrl" column="avatar_url"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.ariaplume.es.user.entity.AppUser" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO app_user (
+        username,
+        password_hash,
+        nickname,
+        avatar_url
+        )
+        VALUES (
+        #{username},
+        #{passwordHash},
+        #{nickname},
+        #{avatarUrl}
+        )
+    </insert>
+
+    <select id="selectById" resultMap="AppUserResultMap">
+        SELECT
+        id,
+        username,
+        password_hash,
+        nickname,
+        avatar_url,
+        created_at,
+        updated_at
+        FROM app_user
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByUsername" resultMap="AppUserResultMap">
+        SELECT
+        id,
+        username,
+        password_hash,
+        nickname,
+        avatar_url,
+        created_at,
+        updated_at
+        FROM app_user
+        WHERE username = #{username}
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="AppUserResultMap">
+        SELECT
+        id,
+        username,
+        password_hash,
+        nickname,
+        avatar_url,
+        created_at,
+        updated_at
+        FROM app_user
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+</mapper>

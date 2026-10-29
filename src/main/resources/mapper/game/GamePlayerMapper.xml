@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.game.mapper.GamePlayerMapper">
+
+    <resultMap id="GamePlayerResultMap" type="com.ariaplume.es.game.entity.GamePlayer">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="initialCharacterId" column="initial_character_id"/>
+        <result property="turnOrder" column="turn_order"/>
+        <result property="currentCellId" column="current_cell_id"/>
+        <result property="coins" column="coins"/>
+        <result property="prestige" column="prestige"/>
+        <result property="currentSpeedPoints" column="current_speed_points"/>
+        <result property="currentSocialPoints" column="current_social_points"/>
+        <result property="isConnected" column="is_connected"/>
+        <result property="disconnectedAt" column="disconnected_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.game.entity.GamePlayer"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO game_player (
+        game_id,
+        user_id,
+        initial_character_id,
+        turn_order,
+        current_cell_id,
+        coins,
+        prestige,
+        current_speed_points,
+        current_social_points,
+        is_connected
+        )
+        VALUES (
+        #{gameId},
+        #{userId},
+        #{initialCharacterId},
+        #{turnOrder},
+        #{currentCellId},
+        #{coins},
+        #{prestige},
+        #{currentSpeedPoints},
+        #{currentSocialPoints},
+        #{isConnected}
+        )
+    </insert>
+
+    <select id="selectById" resultMap="GamePlayerResultMap">
+        SELECT
+        id,
+        game_id,
+        user_id,
+        initial_character_id,
+        turn_order,
+        current_cell_id,
+        coins,
+        prestige,
+        current_speed_points,
+        current_social_points,
+        is_connected,
+        disconnected_at,
+        created_at,
+        updated_at
+        FROM game_player
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByGameId" resultMap="GamePlayerResultMap">
+        SELECT
+        id,
+        game_id,
+        user_id,
+        initial_character_id,
+        turn_order,
+        current_cell_id,
+        coins,
+        prestige,
+        current_speed_points,
+        current_social_points,
+        is_connected,
+        disconnected_at,
+        created_at,
+        updated_at
+        FROM game_player
+        WHERE game_id = #{gameId}
+        ORDER BY turn_order ASC
+    </select>
+
+    <select id="selectByGameIdAndUserId" resultMap="GamePlayerResultMap">
+        SELECT
+        id,
+        game_id,
+        user_id,
+        initial_character_id,
+        turn_order,
+        current_cell_id,
+        coins,
+        prestige,
+        current_speed_points,
+        current_social_points,
+        is_connected,
+        disconnected_at,
+        created_at,
+        updated_at
+        FROM game_player
+        WHERE game_id = #{gameId}
+        AND user_id = #{userId}
+    </select>
+
+    <select id="selectPlayerIdsByGameIdAndCellId" resultType="long">
+        SELECT id
+        FROM game_player
+        WHERE game_id = #{gameId}
+        AND current_cell_id = #{cellId}
+        ORDER BY turn_order ASC
+    </select>
+
+    <update id="updateCurrentCellAndSpeedPoints">
+        UPDATE game_player
+        SET current_cell_id = #{currentCellId},
+        current_speed_points = #{currentSpeedPoints}
+        WHERE id = #{playerId}
+    </update>
+
+    <update id="updateTurnResourcePoints">
+        UPDATE game_player
+        SET current_speed_points = #{currentSpeedPoints},
+        current_social_points = #{currentSocialPoints}
+        WHERE id = #{playerId}
+    </update>
+
+    <update id="updateCoinsAndSocialPoints">
+        UPDATE game_player
+        SET coins = #{coins},
+        current_social_points = #{currentSocialPoints}
+        WHERE id = #{playerId}
+    </update>
+
+    <update id="updateCoinsPrestigeAndSocialPoints">
+        UPDATE game_player
+        SET coins = #{coins},
+        prestige = #{prestige},
+        current_social_points = #{currentSocialPoints}
+        WHERE id = #{playerId}
+    </update>
+
+    <update id="updateCoins">
+        UPDATE game_player
+        SET coins = #{coins}
+        WHERE id = #{playerId}
+    </update>
+
+    <update id="updatePrestige">
+        UPDATE game_player
+        SET prestige = #{prestige}
+        WHERE id = #{playerId}
+    </update>
+
+    <update id="updateSpeedPoints">
+        UPDATE game_player
+        SET current_speed_points = #{currentSpeedPoints}
+        WHERE id = #{playerId}
+    </update>
+
+    <update id="updateSocialPoints">
+        UPDATE game_player
+        SET current_social_points = #{currentSocialPoints}
+        WHERE id = #{playerId}
+    </update>
+
+    <update id="updateConnectionStatus">
+        UPDATE game_player
+        SET is_connected = #{isConnected},
+        disconnected_at = CASE
+        WHEN #{isConnected} = 0 THEN NOW()
+        ELSE NULL
+        END
+        WHERE id = #{playerId}
+    </update>
+</mapper>

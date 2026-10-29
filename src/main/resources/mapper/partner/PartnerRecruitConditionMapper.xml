@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.partner.mapper.PartnerRecruitConditionMapper">
+
+    <resultMap id="PartnerRecruitConditionResultMap" type="com.ariaplume.es.partner.entity.PartnerRecruitCondition">
+        <id property="id" column="id"/>
+        <result property="partnerId" column="partner_id"/>
+        <result property="conditionType" column="condition_type"/>
+        <result property="costPrestige" column="cost_prestige"/>
+        <result property="costCoins" column="cost_coins"/>
+        <result property="costSocial" column="cost_social"/>
+        <result property="requiredItemId" column="required_item_id"/>
+        <result property="requiredItemCategory" column="required_item_category"/>
+        <result property="requiredItemQuantity" column="required_item_quantity"/>
+        <result property="consumeItem" column="consume_item"/>
+        <result property="attributeType" column="attribute_type"/>
+        <result property="requiredAttributeValue" column="required_attribute_value"/>
+        <result property="historyEventType" column="history_event_type"/>
+        <result property="targetCellNameContains" column="target_cell_name_contains"/>
+        <result property="targetCellTag" column="target_cell_tag"/>
+        <result property="checkAttributeType" column="check_attribute_type"/>
+        <result property="checkDifficulty" column="check_difficulty"/>
+        <result property="enabled" column="enabled"/>
+        <result property="sortOrder" column="sort_order"/>
+    </resultMap>
+
+    <select id="selectEnabledByPartnerId" resultMap="PartnerRecruitConditionResultMap">
+        SELECT id,
+        partner_id,
+        condition_type,
+        cost_prestige,
+        cost_coins,
+        cost_social,
+        required_item_id,
+        required_item_category,
+        required_item_quantity,
+        consume_item,
+        attribute_type,
+        required_attribute_value,
+        history_event_type,
+        target_cell_name_contains,
+        target_cell_tag,
+        check_attribute_type,
+        check_difficulty,
+        enabled,
+        sort_order
+        FROM partner_recruit_condition
+        WHERE partner_id = #{partnerId}
+        AND enabled = 1
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="sumDefaultPrestigeCostByGamePlayer" resultType="int">
+        SELECT COALESCE(SUM(prc.cost_prestige), 0)
+        FROM player_partner pp
+        INNER JOIN partner_recruit_condition prc ON prc.partner_id = pp.partner_id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status IN ('ACTIVE', 'PENDING_ACTIVE')
+        AND prc.condition_type = 'DEFAULT_PRESTIGE'
+        AND prc.enabled = 1
+    </select>
+</mapper>

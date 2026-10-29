@@ -1,0 +1,506 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.partner.mapper.PlayerPartnerMapper">
+
+    <resultMap id="PlayerPartnerResultMap" type="com.ariaplume.es.partner.entity.PlayerPartner">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="playerId" column="player_id"/>
+        <result property="partnerId" column="partner_id"/>
+        <result property="partnerCardId" column="partner_card_id"/>
+        <result property="status" column="status"/>
+        <result property="effectiveTurnSeq" column="effective_turn_seq"/>
+    </resultMap>
+
+    <resultMap id="PlayerPartnerDetailResultMap" type="com.ariaplume.es.partner.entity.PlayerPartnerDetail">
+        <id property="playerPartnerId" column="player_partner_id"/>
+        <result property="partnerId" column="partner_id"/>
+        <result property="partnerCode" column="partner_code"/>
+        <result property="partnerName" column="partner_name"/>
+        <result property="partnerType" column="partner_type"/>
+        <result property="description" column="description"/>
+        <result property="attrStrength" column="attr_strength"/>
+        <result property="attrSpeed" column="attr_speed"/>
+        <result property="attrMagic" column="attr_magic"/>
+        <result property="attrCharm" column="attr_charm"/>
+        <result property="attrMind" column="attr_mind"/>
+        <result property="attrSocial" column="attr_social"/>
+        <result property="recruitCondition" column="recruit_condition"/>
+        <result property="skillOne" column="skill_one"/>
+        <result property="skillTwo" column="skill_two"/>
+        <result property="bondSkill" column="bond_skill"/>
+        <result property="status" column="status"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.partner.entity.PlayerPartner"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO player_partner (
+        game_id,
+        player_id,
+        partner_id,
+        partner_card_id,
+        status,
+        effective_turn_seq
+        )
+        VALUES (
+        #{gameId},
+        #{playerId},
+        #{partnerId},
+        #{partnerCardId},
+        #{status},
+        #{effectiveTurnSeq}
+        )
+    </insert>
+
+    <select id="selectByGamePlayerAndPartner" resultMap="PlayerPartnerResultMap">
+        SELECT id, game_id, player_id, partner_id, partner_card_id, status, effective_turn_seq
+        FROM player_partner
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND partner_id = #{partnerId}
+        LIMIT 1
+    </select>
+
+    <select id="selectDetailsByGameAndPlayer" resultMap="PlayerPartnerDetailResultMap">
+        SELECT
+        pp.id AS player_partner_id,
+        pc.id AS partner_id,
+        pc.partner_code,
+        pc.partner_name,
+        pc.partner_type,
+        pc.description,
+        COALESCE(pa.attr_strength, pc.attr_strength) AS attr_strength,
+        COALESCE(pa.attr_speed, pc.attr_speed) AS attr_speed,
+        COALESCE(pa.attr_magic, pc.attr_magic) AS attr_magic,
+        COALESCE(pa.attr_charm, pc.attr_charm) AS attr_charm,
+        COALESCE(pa.attr_mind, pc.attr_mind) AS attr_mind,
+        COALESCE(pa.attr_social, pc.attr_social) AS attr_social,
+        pc.recruit_condition,
+        COALESCE((
+        SELECT ps.skill_text
+        FROM partner_skill ps
+        WHERE ps.partner_id = pc.id
+        AND ps.skill_type = 'NORMAL'
+        AND ps.skill_slot = 1
+        AND ps.enabled = 1
+        ORDER BY ps.sort_order ASC, ps.id ASC
+        LIMIT 1
+        ), pc.skill_one) AS skill_one,
+        COALESCE((
+        SELECT ps.skill_text
+        FROM partner_skill ps
+        WHERE ps.partner_id = pc.id
+        AND ps.skill_type = 'NORMAL'
+        AND ps.skill_slot = 2
+        AND ps.enabled = 1
+        ORDER BY ps.sort_order ASC, ps.id ASC
+        LIMIT 1
+        ), pc.skill_two) AS skill_two,
+        COALESCE((
+        SELECT ps.skill_text
+        FROM partner_skill ps
+        WHERE ps.partner_id = pc.id
+        AND ps.skill_type = 'BOND'
+        AND ps.enabled = 1
+        ORDER BY ps.sort_order ASC, ps.id ASC
+        LIMIT 1
+        ), pc.bond_skill) AS bond_skill,
+        pp.status
+        FROM player_partner pp
+        INNER JOIN partner_config pc ON pp.partner_id = pc.id
+        LEFT JOIN partner_attribute pa ON pa.partner_id = pc.id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        ORDER BY pp.id DESC
+    </select>
+
+    <select id="selectActiveDetailsByGameAndPlayer" resultMap="PlayerPartnerDetailResultMap">
+        SELECT
+        pp.id AS player_partner_id,
+        pc.id AS partner_id,
+        pc.partner_code,
+        pc.partner_name,
+        pc.partner_type,
+        pc.description,
+        COALESCE(pa.attr_strength, pc.attr_strength) AS attr_strength,
+        COALESCE(pa.attr_speed, pc.attr_speed) AS attr_speed,
+        COALESCE(pa.attr_magic, pc.attr_magic) AS attr_magic,
+        COALESCE(pa.attr_charm, pc.attr_charm) AS attr_charm,
+        COALESCE(pa.attr_mind, pc.attr_mind) AS attr_mind,
+        COALESCE(pa.attr_social, pc.attr_social) AS attr_social,
+        pc.recruit_condition,
+        COALESCE((
+        SELECT ps.skill_text
+        FROM partner_skill ps
+        WHERE ps.partner_id = pc.id
+        AND ps.skill_type = 'NORMAL'
+        AND ps.skill_slot = 1
+        AND ps.enabled = 1
+        ORDER BY ps.sort_order ASC, ps.id ASC
+        LIMIT 1
+        ), pc.skill_one) AS skill_one,
+        COALESCE((
+        SELECT ps.skill_text
+        FROM partner_skill ps
+        WHERE ps.partner_id = pc.id
+        AND ps.skill_type = 'NORMAL'
+        AND ps.skill_slot = 2
+        AND ps.enabled = 1
+        ORDER BY ps.sort_order ASC, ps.id ASC
+        LIMIT 1
+        ), pc.skill_two) AS skill_two,
+        COALESCE((
+        SELECT ps.skill_text
+        FROM partner_skill ps
+        WHERE ps.partner_id = pc.id
+        AND ps.skill_type = 'BOND'
+        AND ps.enabled = 1
+        ORDER BY ps.sort_order ASC, ps.id ASC
+        LIMIT 1
+        ), pc.bond_skill) AS bond_skill,
+        pp.status
+        FROM player_partner pp
+        INNER JOIN partner_config pc ON pp.partner_id = pc.id
+        LEFT JOIN partner_attribute pa ON pa.partner_id = pc.id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status = 'ACTIVE'
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'STARLIGHT_PARTNERS_DISABLED_STATE'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'ROPE_RANGE_DISABLE_PARTNER_1_ROUND'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'BLACK_STONE_STEAL_DISABLE_TARGET'
+        AND pes.source_item_id = pp.id
+        AND pes.status = 'ACTIVE'
+        )
+        ORDER BY pp.id DESC
+    </select>
+
+    <select id="countActiveByGameAndPlayer" resultType="int">
+        SELECT COUNT(*)
+        FROM player_partner
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND status = 'ACTIVE'
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'STARLIGHT_PARTNERS_DISABLED_STATE'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'ROPE_RANGE_DISABLE_PARTNER_1_ROUND'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'BLACK_STONE_STEAL_DISABLE_TARGET'
+        AND pes.source_item_id = player_partner.id
+        AND pes.status = 'ACTIVE'
+        )
+    </select>
+
+    <select id="countActiveConsideredByGameAndPlayer" resultType="int">
+        SELECT COUNT(*)
+        FROM player_partner pp
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status = 'ACTIVE'
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'STARLIGHT_PARTNERS_DISABLED_STATE'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'ROPE_RANGE_DISABLE_PARTNER_1_ROUND'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'BLACK_STONE_STEAL_DISABLE_TARGET'
+        AND pes.source_item_id = pp.id
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_partner aura_pp
+        INNER JOIN partner_skill aura_ps ON aura_ps.partner_id = aura_pp.partner_id
+        WHERE aura_pp.game_id = #{gameId}
+        AND aura_pp.player_id = #{playerId}
+        AND aura_pp.status = 'ACTIVE'
+        AND aura_ps.enabled = 1
+        AND aura_ps.effect_id = 'FLUTTERSHY_NOT_CONSIDERED_PARTNER_AURA'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM partner_skill ps
+        WHERE ps.partner_id = pp.partner_id
+        AND ps.enabled = 1
+        AND ps.effect_id IN (
+        'DOCTOR_NOT_CONSIDERED_PARTNER_HAND_EQUIPMENT_IF_SOLO',
+        'DERPY_NOT_CONSIDERED_PARTNER_MARKET_SELL_IF_SOLO',
+        'DARING_NOT_CONSIDERED_PARTNER_SOLO_QUEST_PRESTIGE_PLUS_1',
+        'LIMESTONE_NOT_CONSIDERED_PARTNER_SOLO_QUEST_RANDOM_ITEM',
+        'ZECORA_NOT_CONSIDERED_PARTNER_IGNORE_EVERFREE',
+        'ROCKHOOF_NOT_CONSIDERED_PARTNER_DISCARD_SWAP_IF_SOLO'
+        )
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM partner_config current_pc
+        INNER JOIN player_partner rockhoof_pp ON 1 = 1
+        INNER JOIN partner_skill rockhoof_ps ON rockhoof_ps.partner_id = rockhoof_pp.partner_id
+        WHERE current_pc.id = pp.partner_id
+        AND current_pc.partner_code = 'STARSWIRL'
+        AND rockhoof_pp.game_id = #{gameId}
+        AND rockhoof_pp.player_id = #{playerId}
+        AND rockhoof_pp.status = 'ACTIVE'
+        AND rockhoof_ps.enabled = 1
+        AND rockhoof_ps.effect_id = 'BOND_ROCKHOOF_STARSWIRL_NOT_CONSIDERED_PARTNER'
+        )
+    </select>
+
+    <select id="countOwnedByGameAndPlayer" resultType="int">
+        SELECT COUNT(*)
+        FROM player_partner
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND status IN ('ACTIVE', 'PENDING_ACTIVE')
+    </select>
+
+    <select id="countOwnedConsideredByGameAndPlayer" resultType="int">
+        SELECT COUNT(*)
+        FROM player_partner pp
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status IN ('ACTIVE', 'PENDING_ACTIVE')
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_partner aura_pp
+        INNER JOIN partner_skill aura_ps ON aura_ps.partner_id = aura_pp.partner_id
+        WHERE aura_pp.game_id = #{gameId}
+        AND aura_pp.player_id = #{playerId}
+        AND aura_pp.status = 'ACTIVE'
+        AND aura_ps.enabled = 1
+        AND aura_ps.effect_id = 'FLUTTERSHY_NOT_CONSIDERED_PARTNER_AURA'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM partner_skill ps
+        WHERE ps.partner_id = pp.partner_id
+        AND ps.enabled = 1
+        AND ps.effect_id IN (
+        'DOCTOR_NOT_CONSIDERED_PARTNER_HAND_EQUIPMENT_IF_SOLO',
+        'DERPY_NOT_CONSIDERED_PARTNER_MARKET_SELL_IF_SOLO',
+        'DARING_NOT_CONSIDERED_PARTNER_SOLO_QUEST_PRESTIGE_PLUS_1',
+        'LIMESTONE_NOT_CONSIDERED_PARTNER_SOLO_QUEST_RANDOM_ITEM',
+        'ZECORA_NOT_CONSIDERED_PARTNER_IGNORE_EVERFREE',
+        'ROCKHOOF_NOT_CONSIDERED_PARTNER_DISCARD_SWAP_IF_SOLO'
+        )
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM partner_config current_pc
+        INNER JOIN player_partner rockhoof_pp ON 1 = 1
+        INNER JOIN partner_skill rockhoof_ps ON rockhoof_ps.partner_id = rockhoof_pp.partner_id
+        WHERE current_pc.id = pp.partner_id
+        AND current_pc.partner_code = 'STARSWIRL'
+        AND rockhoof_pp.game_id = #{gameId}
+        AND rockhoof_pp.player_id = #{playerId}
+        AND rockhoof_pp.status = 'ACTIVE'
+        AND rockhoof_ps.enabled = 1
+        AND rockhoof_ps.effect_id = 'BOND_ROCKHOOF_STARSWIRL_NOT_CONSIDERED_PARTNER'
+        )
+    </select>
+
+    <select id="countOwnedSlotOccupyingByGameAndPlayer" resultType="int">
+        SELECT COUNT(*)
+        FROM player_partner pp
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status IN ('ACTIVE', 'PENDING_ACTIVE')
+        AND NOT EXISTS (
+        SELECT 1
+        FROM partner_skill ps
+        WHERE ps.partner_id = pp.partner_id
+        AND ps.enabled = 1
+        AND ps.effect_id = 'CELESTIA_NO_PARTNER_SLOT'
+        )
+    </select>
+
+    <select id="countOwnedByPartnerCode" resultType="int">
+        SELECT COUNT(*)
+        FROM player_partner pp
+        INNER JOIN partner_config pc ON pc.id = pp.partner_id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status IN ('ACTIVE', 'PENDING_ACTIVE')
+        AND pc.partner_code = #{partnerCode}
+    </select>
+
+    <select id="countOwnedByPartnerCodeInGame" resultType="int">
+        SELECT COUNT(*)
+        FROM player_partner pp
+        INNER JOIN partner_config pc ON pc.id = pp.partner_id
+        WHERE pp.game_id = #{gameId}
+        AND pp.status IN ('ACTIVE', 'PENDING_ACTIVE')
+        AND pc.partner_code = #{partnerCode}
+    </select>
+
+    <select id="selectOwnedById" resultMap="PlayerPartnerResultMap">
+        SELECT id, game_id, player_id, partner_id, partner_card_id, status, effective_turn_seq
+        FROM player_partner
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND id = #{playerPartnerId}
+        AND status IN ('ACTIVE', 'PENDING_ACTIVE')
+        LIMIT 1
+    </select>
+
+    <select id="countActiveByGamePlayerAndType" resultType="int">
+        SELECT COUNT(*)
+        FROM player_partner pp
+        INNER JOIN partner_config pc ON pp.partner_id = pc.id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status = 'ACTIVE'
+        AND pc.partner_type = #{partnerType}
+    </select>
+
+    <select id="selectActiveByGamePlayerAndType" resultMap="PlayerPartnerResultMap">
+        SELECT pp.id, pp.game_id, pp.player_id, pp.partner_id, pp.partner_card_id, pp.status, pp.effective_turn_seq
+        FROM player_partner pp
+        INNER JOIN partner_config pc ON pp.partner_id = pc.id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status = 'ACTIVE'
+        AND pc.partner_type = #{partnerType}
+        <if test="playerPartnerId != null">
+            AND pp.id = #{playerPartnerId}
+        </if>
+        ORDER BY pp.id ASC
+        LIMIT 1
+    </select>
+
+    <select id="countActiveAlicornPartners" resultType="int">
+        SELECT COUNT(*)
+        FROM player_partner pp
+        INNER JOIN partner_config pc ON pp.partner_id = pc.id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status = 'ACTIVE'
+        AND pc.partner_code IN (
+        'TWILIGHT_SPARKLE',
+        'PRINCESS_CELESTIA',
+        'PRINCESS_LUNA',
+        'PRINCESS_CADANCE',
+        'FLURRY_HEART'
+        )
+    </select>
+
+    <select id="sumActiveMagicPanelWithQuestBonus" resultType="int">
+        SELECT COALESCE(SUM(
+        CASE
+        WHEN COALESCE(pa.attr_magic, pc.attr_magic) IS NULL
+             OR TRIM(COALESCE(pa.attr_magic, pc.attr_magic)) = ''
+             OR TRIM(COALESCE(pa.attr_magic, pc.attr_magic)) = '-'
+        THEN 0
+        ELSE CAST(TRIM(COALESCE(pa.attr_magic, pc.attr_magic)) AS SIGNED) + #{magicBonus}
+        END
+        ), 0)
+        FROM player_partner pp
+        INNER JOIN partner_config pc ON pp.partner_id = pc.id
+        LEFT JOIN partner_attribute pa ON pa.partner_id = pc.id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status = 'ACTIVE'
+        AND COALESCE(pa.attr_magic, pc.attr_magic) IS NOT NULL
+        AND TRIM(COALESCE(pa.attr_magic, pc.attr_magic)) != ''
+        AND TRIM(COALESCE(pa.attr_magic, pc.attr_magic)) != '-'
+    </select>
+
+    <select id="selectStealablePartner" resultMap="PlayerPartnerResultMap">
+        SELECT id, game_id, player_id, partner_id, partner_card_id, status, effective_turn_seq
+        FROM player_partner
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND status = 'ACTIVE'
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'BLACK_STONE_STEAL_DISABLE_TARGET'
+        AND pes.source_item_id = player_partner.id
+        AND pes.status = 'ACTIVE'
+        )
+        <if test="playerPartnerId != null">
+            AND id = #{playerPartnerId}
+        </if>
+        ORDER BY id ASC
+        LIMIT 1
+    </select>
+
+    <update id="transferOwner">
+        UPDATE player_partner
+        SET player_id = #{playerId}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE player_partner
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <update id="activatePendingByGamePlayer">
+        UPDATE player_partner
+        SET status = 'ACTIVE'
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND status = 'PENDING_ACTIVE'
+        AND effective_turn_seq &lt;= #{turnSeq}
+    </update>
+
+</mapper>

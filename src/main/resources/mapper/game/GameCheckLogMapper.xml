@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.game.mapper.GameCheckLogMapper">
+
+    <resultMap id="GameCheckLogResultMap" type="com.ariaplume.es.game.entity.GameCheckLog">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="playerId" column="player_id"/>
+        <result property="stateVersion" column="state_version"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="dice" column="dice"/>
+        <result property="attributeType" column="attribute_type"/>
+        <result property="attributeValue" column="attribute_value"/>
+        <result property="modifier" column="modifier"/>
+        <result property="finalValue" column="final_value"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="resultType" column="result_type"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.game.entity.GameCheckLog"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO game_check_log (
+        game_id,
+        player_id,
+        state_version,
+        source_type,
+        dice,
+        attribute_type,
+        attribute_value,
+        modifier,
+        final_value,
+        difficulty,
+        result_type
+        )
+        VALUES (
+        #{gameId},
+        #{playerId},
+        #{stateVersion},
+        #{sourceType},
+        #{dice},
+        #{attributeType},
+        #{attributeValue},
+        #{modifier},
+        #{finalValue},
+        #{difficulty},
+        #{resultType}
+        )
+    </insert>
+
+    <select id="selectLatestByContext" resultMap="GameCheckLogResultMap">
+        SELECT * FROM game_check_log
+        WHERE game_id = #{gameId} AND player_id = #{playerId}
+          AND state_version = #{stateVersion} AND source_type = #{sourceType}
+        ORDER BY id DESC LIMIT 1
+    </select>
+
+    <select id="selectRecentByGameId" resultMap="GameCheckLogResultMap">
+        SELECT
+        id,
+        game_id,
+        player_id,
+        state_version,
+        source_type,
+        dice,
+        attribute_type,
+        attribute_value,
+        modifier,
+        final_value,
+        difficulty,
+        result_type,
+        created_at
+        FROM game_check_log
+        WHERE game_id = #{gameId}
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

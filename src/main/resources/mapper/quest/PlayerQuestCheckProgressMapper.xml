@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.quest.mapper.PlayerQuestCheckProgressMapper">
+
+    <insert id="insertIgnore">
+        INSERT IGNORE INTO player_quest_check_progress (
+        game_id,
+        player_quest_id,
+        attribute_type,
+        success
+        )
+        VALUES (
+        #{gameId},
+        #{playerQuestId},
+        #{attributeType},
+        #{success}
+        )
+    </insert>
+
+    <select id="countByPlayerQuest" resultType="int">
+        SELECT COUNT(*)
+        FROM player_quest_check_progress
+        WHERE player_quest_id = #{playerQuestId}
+    </select>
+
+    <select id="countSuccessByPlayerQuest" resultType="int">
+        SELECT COUNT(*)
+        FROM player_quest_check_progress
+        WHERE player_quest_id = #{playerQuestId}
+        AND success = 1
+    </select>
+
+    <select id="countByPlayerQuestAndAttribute" resultType="int">
+        SELECT COUNT(*)
+        FROM player_quest_check_progress
+        WHERE player_quest_id = #{playerQuestId}
+        AND attribute_type = #{attributeType}
+    </select>
+
+</mapper>

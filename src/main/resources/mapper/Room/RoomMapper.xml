@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.room.mapper.RoomMapper">
+
+    <resultMap id="RoomResultMap" type="com.ariaplume.es.room.entity.Room">
+        <id property="id" column="id"/>
+        <result property="roomName" column="room_name"/>
+        <result property="ownerUserId" column="owner_user_id"/>
+        <result property="status" column="status"/>
+        <result property="maxPlayers" column="max_players"/>
+        <result property="currentGameId" column="current_game_id"/>
+        <result property="characterSelectionDeadline" column="character_selection_deadline"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.room.entity.Room"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO room (
+        room_name,
+        owner_user_id,
+        status,
+        max_players,
+        current_game_id
+        )
+        VALUES (
+        #{roomName},
+        #{ownerUserId},
+        #{status},
+        #{maxPlayers},
+        #{currentGameId}
+        )
+    </insert>
+
+    <select id="selectById" resultMap="RoomResultMap">
+        SELECT
+        id,
+        room_name,
+        owner_user_id,
+        status,
+        max_players,
+        current_game_id,
+        character_selection_deadline,
+        created_at,
+        updated_at
+        FROM room
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="RoomResultMap">
+        SELECT
+        id,
+        room_name,
+        owner_user_id,
+        status,
+        max_players,
+        current_game_id,
+        character_selection_deadline,
+        created_at,
+        updated_at
+        FROM room
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="selectByCurrentGameId" resultMap="RoomResultMap">
+        SELECT
+        id,
+        room_name,
+        owner_user_id,
+        status,
+        max_players,
+        current_game_id,
+        character_selection_deadline,
+        created_at,
+        updated_at
+        FROM room
+        WHERE current_game_id = #{gameId}
+        LIMIT 1
+    </select>
+
+    <select id="selectRoomList" resultType="com.ariaplume.es.room.vo.RoomListItemVO">
+        SELECT
+        r.id AS roomId,
+        r.room_name AS roomName,
+        u.nickname AS ownerNickname,
+        r.status AS status,
+        COUNT(rm.id) AS currentPlayers,
+        r.max_players AS maxPlayers
+        FROM room r
+        INNER JOIN app_user u ON r.owner_user_id = u.id
+        LEFT JOIN room_member rm ON r.id = rm.room_id AND rm.left_at IS NULL
+        <where>
+            <if test="status != null and status != ''">
+                r.status = #{status}
+            </if>
+        </where>
+        GROUP BY
+        r.id,
+        r.room_name,
+        u.nickname,
+        r.status,
+        r.max_players,
+        r.created_at
+        ORDER BY r.created_at DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countRoomList" resultType="long">
+        SELECT COUNT(*)
+        FROM room r
+        <where>
+            <if test="status != null and status != ''">
+                r.status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectRoomDetailBase" resultType="com.ariaplume.es.room.vo.RoomDetailResponse">
+        SELECT
+        r.id AS roomId,
+        r.room_name AS roomName,
+        r.owner_user_id AS ownerUserId,
+        u.nickname AS ownerNickname,
+        r.status AS status,
+        COUNT(rm.id) AS currentPlayers,
+        r.max_players AS maxPlayers,
+        r.current_game_id AS currentGameId,
+        r.character_selection_deadline AS characterSelectionDeadline,
+        r.created_at AS createdAt
+        FROM room r
+        INNER JOIN app_user u ON r.owner_user_id = u.id
+        LEFT JOIN room_member rm ON r.id = rm.room_id AND rm.left_at IS NULL
+        WHERE r.id = #{roomId}
+        GROUP BY
+        r.id,
+        r.room_name,
+        r.owner_user_id,
+        u.nickname,
+        r.status,
+        r.max_players,
+        r.current_game_id,
+        r.character_selection_deadline,
+        r.created_at
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM room
+        WHERE id = #{roomId}
+    </delete>
+
+    <update id="updateWaitingToCharacterSelecting">
+        UPDATE room
+        SET status = 'CHARACTER_SELECTING',
+        character_selection_deadline = TIMESTAMPADD(SECOND, 30, CURRENT_TIMESTAMP(6))
+        WHERE id = #{roomId}
+        AND status = 'WAITING'
+        AND current_game_id IS NULL
+    </update>
+
+    <update id="updateCharacterSelectingToInGame">
+        UPDATE room
+        SET status = 'IN_GAME',
+        current_game_id = #{currentGameId},
+        character_selection_deadline = NULL
+        WHERE id = #{roomId}
+        AND status = 'CHARACTER_SELECTING'
+        AND current_game_id IS NULL
+    </update>
+
+    <update id="resetCharacterSelectingToWaiting">
+        UPDATE room
+        SET status = 'WAITING',
+        current_game_id = NULL,
+        character_selection_deadline = NULL
+        WHERE id = #{roomId}
+        AND status = 'CHARACTER_SELECTING'
+        AND current_game_id IS NULL
+    </update>
+
+    <select id="selectExpiredCharacterSelectingRoomIds" resultType="long">
+        SELECT id
+        FROM room
+        WHERE status = 'CHARACTER_SELECTING'
+        AND current_game_id IS NULL
+        AND character_selection_deadline IS NOT NULL
+        AND character_selection_deadline &lt;= CURRENT_TIMESTAMP(6)
+        ORDER BY character_selection_deadline ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="resetInGameToWaiting">
+        UPDATE room
+        SET status = 'WAITING',
+        current_game_id = NULL,
+        character_selection_deadline = NULL
+        WHERE id = #{roomId}
+        AND status = 'IN_GAME'
+        AND current_game_id = #{gameId}
+    </update>
+
+    <select id="selectActiveMembershipsByUserId"
+            resultType="com.ariaplume.es.room.vo.ActiveRoomMembershipVO">
+        SELECT
+        r.id AS roomId,
+        r.status AS roomStatus,
+        r.current_game_id AS gameId,
+        rm.member_role AS memberRole,
+        rm.ready_status AS readyStatus,
+        rm.selected_character_id AS selectedCharacterId,
+        r.character_selection_deadline AS characterSelectionDeadline,
+        gs.status AS gameStatus,
+        CASE WHEN gp.id IS NULL THEN 0 ELSE 1 END AS gamePlayerExists
+        FROM room_member rm
+        INNER JOIN room r ON r.id = rm.room_id
+        LEFT JOIN game_session gs ON gs.id = r.current_game_id
+        LEFT JOIN game_player gp
+          ON gp.game_id = r.current_game_id
+         AND gp.user_id = rm.user_id
+        WHERE rm.user_id = #{userId}
+        AND rm.left_at IS NULL
+        AND r.status IN ('WAITING', 'CHARACTER_SELECTING', 'IN_GAME')
+        ORDER BY r.id ASC
+    </select>
+
+</mapper>

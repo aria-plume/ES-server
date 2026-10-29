@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.partner.mapper.PartnerSkillMapper">
+
+    <resultMap id="PartnerSkillEffectResultMap" type="com.ariaplume.es.partner.entity.PartnerSkillEffect">
+        <result property="partnerId" column="partner_id"/>
+        <result property="partnerCode" column="partner_code"/>
+        <result property="partnerName" column="partner_name"/>
+        <result property="skillType" column="skill_type"/>
+        <result property="skillSlot" column="skill_slot"/>
+        <result property="effectId" column="effect_id"/>
+    </resultMap>
+
+    <select id="countActivePlayerEffect" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+        SELECT ps.effect_id
+        FROM player_partner pp
+        INNER JOIN partner_skill ps ON ps.partner_id = pp.partner_id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status = 'ACTIVE'
+        AND ps.enabled = 1
+        AND ps.effect_id = #{effectId}
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'STARLIGHT_PARTNERS_DISABLED_STATE'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'ROPE_RANGE_DISABLE_PARTNER_1_ROUND'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'BLACK_STONE_STEAL_DISABLE_TARGET'
+        AND pes.source_item_id = pp.id
+        AND pes.status = 'ACTIVE'
+        )
+        UNION ALL
+        SELECT pes.special_effect_id
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = CONCAT('STARLIGHT_BORROWED_PARTNER_SKILL_', #{effectId})
+        AND pes.status = 'ACTIVE'
+        ) active_effect
+    </select>
+
+    <select id="countPartnerEffect" resultType="int">
+        SELECT COUNT(*)
+        FROM partner_skill
+        WHERE partner_id = #{partnerId}
+        AND enabled = 1
+        AND effect_id = #{effectId}
+    </select>
+
+    <select id="countActivePlayerPartnerByCode" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+        SELECT pc.partner_code
+        FROM player_partner pp
+        INNER JOIN partner_config pc ON pc.id = pp.partner_id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status = 'ACTIVE'
+        AND pc.partner_code = #{partnerCode}
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'STARLIGHT_PARTNERS_DISABLED_STATE'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'ROPE_RANGE_DISABLE_PARTNER_1_ROUND'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'BLACK_STONE_STEAL_DISABLE_TARGET'
+        AND pes.source_item_id = pp.id
+        AND pes.status = 'ACTIVE'
+        )
+        UNION ALL
+        SELECT pes.special_effect_id
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = CONCAT('STARLIGHT_BORROWED_PARTNER_', #{partnerCode})
+        AND pes.status = 'ACTIVE'
+        ) active_partner
+    </select>
+
+    <select id="selectEnabledEffectsByPartnerId" resultMap="PartnerSkillEffectResultMap">
+        SELECT pc.id AS partner_id,
+        pc.partner_code,
+        pc.partner_name,
+        ps.skill_type,
+        ps.skill_slot,
+        ps.effect_id
+        FROM partner_config pc
+        INNER JOIN partner_skill ps ON ps.partner_id = pc.id
+        WHERE pc.id = #{partnerId}
+        AND ps.enabled = 1
+        AND ps.effect_id IS NOT NULL
+        AND ps.effect_id != ''
+        AND ps.effect_id NOT LIKE 'TODO_PARTNER_SKILL_%'
+        ORDER BY ps.skill_type ASC, ps.skill_slot ASC, ps.id ASC
+    </select>
+
+    <select id="selectActivePlayerBondEffects" resultMap="PartnerSkillEffectResultMap">
+        SELECT pc.id AS partner_id,
+        pc.partner_code,
+        pc.partner_name,
+        ps.skill_type,
+        ps.skill_slot,
+        ps.effect_id
+        FROM player_partner pp
+        INNER JOIN partner_config pc ON pc.id = pp.partner_id
+        INNER JOIN partner_skill ps ON ps.partner_id = pc.id
+        WHERE pp.game_id = #{gameId}
+        AND pp.player_id = #{playerId}
+        AND pp.status = 'ACTIVE'
+        AND ps.enabled = 1
+        AND ps.skill_type = 'BOND'
+        AND ps.effect_id IS NOT NULL
+        AND ps.effect_id NOT LIKE 'TODO_PARTNER_SKILL_%'
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'STARLIGHT_PARTNERS_DISABLED_STATE'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'ROPE_RANGE_DISABLE_PARTNER_1_ROUND'
+        AND pes.status = 'ACTIVE'
+        )
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.special_effect_id = 'BLACK_STONE_STEAL_DISABLE_TARGET'
+        AND pes.source_item_id = pp.id
+        AND pes.status = 'ACTIVE'
+        )
+        UNION ALL
+        SELECT pc.id AS partner_id,
+        pc.partner_code,
+        pc.partner_name,
+        ps.skill_type,
+        ps.skill_slot,
+        ps.effect_id
+        FROM player_effect_state pes
+        INNER JOIN partner_skill ps ON pes.special_effect_id = CONCAT('STARLIGHT_BORROWED_PARTNER_SKILL_', ps.effect_id)
+        INNER JOIN partner_config pc ON pc.id = ps.partner_id
+        WHERE pes.game_id = #{gameId}
+        AND pes.target_player_id = #{playerId}
+        AND pes.status = 'ACTIVE'
+        AND ps.enabled = 1
+        AND ps.skill_type = 'BOND'
+        AND ps.effect_id IS NOT NULL
+        AND ps.effect_id NOT LIKE 'TODO_PARTNER_SKILL_%'
+        ORDER BY partner_id ASC, skill_slot ASC
+    </select>
+
+    <select id="selectEnabledConfigEffects" resultMap="PartnerSkillEffectResultMap">
+        SELECT pc.id AS partner_id,
+        pc.partner_code,
+        pc.partner_name,
+        ps.skill_type,
+        ps.skill_slot,
+        ps.effect_id
+        FROM partner_config pc
+        INNER JOIN partner_skill ps ON ps.partner_id = pc.id
+        WHERE pc.enabled = 1
+        AND ps.enabled = 1
+        AND ps.effect_id IS NOT NULL
+        AND ps.effect_id != ''
+        ORDER BY pc.sort_order ASC, pc.id ASC, ps.skill_type ASC, ps.skill_slot ASC, ps.id ASC
+    </select>
+</mapper>

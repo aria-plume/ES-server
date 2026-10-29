@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.game.mapper.GameActionLogMapper">
+
+    <resultMap id="GameActionLogResultMap" type="com.ariaplume.es.game.entity.GameActionLog">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="stateVersion" column="state_version"/>
+        <result property="playerId" column="player_id"/>
+        <result property="actionType" column="action_type"/>
+        <result property="message" column="message"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.game.entity.GameActionLog"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO game_action_log (
+        game_id,
+        state_version,
+        player_id,
+        action_type,
+        message
+        )
+        VALUES (
+        #{gameId},
+        #{stateVersion},
+        #{playerId},
+        #{actionType},
+        #{message}
+        )
+    </insert>
+
+    <select id="selectRecentByGameId" resultMap="GameActionLogResultMap">
+        SELECT
+        id,
+        game_id,
+        state_version,
+        player_id,
+        action_type,
+        message,
+        created_at
+        FROM game_action_log
+        WHERE game_id = #{gameId}
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

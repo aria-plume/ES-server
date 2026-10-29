@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ariaplume.es.rule.check.mapper.PendingGameCheckMapper">
+
+    <resultMap id="PendingGameCheckResultMap" type="com.ariaplume.es.rule.check.entity.PendingGameCheck">
+        <id property="id" column="id"/>
+        <result property="businessType" column="business_type"/>
+        <result property="businessSourceId" column="business_source_id"/>
+        <result property="preparationJson" column="preparation_json"/>
+        <result property="personalTurnNo" column="personal_turn_no"/>
+        <result property="authorizationRound" column="authorization_round"/>
+        <result property="freeRerollUsed" column="free_reroll_used"/>
+        <result property="paidRerollUsed" column="paid_reroll_used"/>
+        <result property="gameId" column="game_id"/>
+        <result property="playerId" column="player_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="playerQuestId" column="player_quest_id"/>
+        <result property="questId" column="quest_id"/>
+        <result property="questPointId" column="quest_point_id"/>
+        <result property="questPointCellId" column="quest_point_cell_id"/>
+        <result property="turnSeq" column="turn_seq"/>
+        <result property="stateVersion" column="state_version"/>
+        <result property="actionType" column="action_type"/>
+        <result property="triggerType" column="trigger_type"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="attributeType" column="attribute_type"/>
+        <result property="attributeValue" column="attribute_value"/>
+        <result property="modifier" column="modifier"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="diceOverride" column="dice_override"/>
+        <result property="socialCost" column="social_cost"/>
+        <result property="remainingSocial" column="remaining_social"/>
+        <result property="attemptNo" column="attempt_no"/>
+        <result property="rollType" column="roll_type"/>
+        <result property="status" column="status"/>
+        <result property="paidRerollRequested" column="paid_reroll_requested"/>
+        <result property="continueOnFailure" column="continue_on_failure"/>
+        <result property="rewardChoice" column="reward_choice"/>
+        <result property="questResolution" column="quest_resolution"/>
+        <result property="settlementOperationId" column="settlement_operation_id"/>
+        <result property="attemptHistory" column="attempt_history"/>
+        <result property="submittedDice" column="submitted_dice"/>
+        <result property="effectiveDice" column="effective_dice"/>
+        <result property="finalValue" column="final_value"/>
+        <result property="success" column="success"/>
+        <result property="fallbackUsed" column="fallback_used"/>
+        <result property="expiresAt" column="expires_at"/>
+        <result property="completedAt" column="completed_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="columns">id, game_id, player_id, user_id, player_quest_id, quest_id, quest_point_id,
+        quest_point_cell_id, turn_seq, state_version, action_type, trigger_type, source_type,
+        attribute_type, attribute_value, modifier, difficulty, dice_override, social_cost,
+        remaining_social, attempt_no, roll_type, status, paid_reroll_requested,
+        continue_on_failure, reward_choice, attempt_history, submitted_dice, effective_dice,
+        final_value, success, fallback_used, expires_at, completed_at, created_at, updated_at,
+        quest_resolution, settlement_operation_id, business_type, business_source_id, preparation_json,
+        personal_turn_no, authorization_round, free_reroll_used, paid_reroll_used</sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO pending_game_check (
+        game_id, player_id, user_id, player_quest_id, quest_id, quest_point_id, quest_point_cell_id,
+        turn_seq, state_version, action_type, trigger_type, source_type, attribute_type,
+        attribute_value, modifier, difficulty, dice_override,
+        social_cost, remaining_social, attempt_no, roll_type, status, paid_reroll_requested,
+        continue_on_failure, reward_choice, fallback_used, expires_at, business_type, business_source_id,
+        preparation_json, personal_turn_no, authorization_round, free_reroll_used, paid_reroll_used
+        ) VALUES (
+        #{gameId}, #{playerId}, #{userId}, #{playerQuestId}, #{questId}, #{questPointId}, #{questPointCellId},
+        #{turnSeq}, #{stateVersion}, #{actionType}, #{triggerType}, #{sourceType}, #{attributeType},
+        #{attributeValue}, #{modifier}, #{difficulty}, #{diceOverride},
+        #{socialCost}, #{remainingSocial}, #{attemptNo}, #{rollType}, #{status}, #{paidRerollRequested},
+        #{continueOnFailure}, #{rewardChoice}, 0, #{expiresAt}, #{businessType}, #{businessSourceId},
+        #{preparationJson}, #{personalTurnNo}, COALESCE(#{authorizationRound},0), COALESCE(#{freeRerollUsed},0), COALESCE(#{paidRerollUsed},0)
+        )
+    </insert>
+
+    <select id="selectById" resultMap="PendingGameCheckResultMap">
+        SELECT <include refid="columns"/> FROM pending_game_check WHERE id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultMap="PendingGameCheckResultMap">
+        SELECT <include refid="columns"/> FROM pending_game_check WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="selectOtherWaitingByGameForUpdate" resultMap="PendingGameCheckResultMap">
+        SELECT <include refid="columns"/> FROM pending_game_check
+        WHERE game_id = #{gameId} AND id != #{excludedId} AND status = 'WAITING_ROLL'
+        ORDER BY id ASC FOR UPDATE
+    </select>
+    <update id="synchronizeWaitingVersion">
+        UPDATE pending_game_check SET state_version = #{newVersion}, updated_at = NOW()
+        WHERE id = #{id} AND game_id = #{gameId}
+          AND status = 'WAITING_ROLL' AND state_version = #{oldVersion}
+    </update>
+    <select id="selectActiveByGameAndPlayer" resultMap="PendingGameCheckResultMap">
+        SELECT <include refid="columns"/> FROM pending_game_check
+        WHERE game_id = #{gameId} AND player_id = #{playerId} AND status = 'WAITING_ROLL'
+        LIMIT 1
+    </select>
+    <select id="selectActiveByGameAndUser" resultMap="PendingGameCheckResultMap">
+        SELECT <include refid="columns"/> FROM pending_game_check
+        WHERE game_id = #{gameId} AND user_id = #{userId} AND status = 'WAITING_ROLL'
+        LIMIT 1
+    </select>
+    <select id="countActiveByGameAndPlayer" resultType="int">
+        SELECT COUNT(*) FROM pending_game_check
+        WHERE game_id = #{gameId} AND player_id = #{playerId} AND status = 'WAITING_ROLL'
+    </select>
+    <select id="selectExpiredPage" resultMap="PendingGameCheckResultMap">
+        SELECT id, game_id, expires_at FROM pending_game_check
+        WHERE status = 'WAITING_ROLL' AND expires_at &lt;= #{cutoff}
+        <if test="afterExpiry != null">
+            AND (expires_at &gt; #{afterExpiry} OR (expires_at = #{afterExpiry} AND id &gt; #{afterId}))
+        </if>
+        ORDER BY expires_at ASC, id ASC LIMIT #{limit}
+    </select>
+    <select id="selectDamagedPage" resultMap="PendingGameCheckResultMap">
+        SELECT id, game_id FROM pending_game_check
+        WHERE status = 'WAITING_ROLL' AND id &gt; #{afterId}
+        AND (attribute_value IS NULL OR modifier IS NULL OR difficulty IS NULL OR expires_at IS NULL
+          OR (source_type IN ('V2_WORK','V2_PARTNER_RECRUIT') AND
+            (business_type IS NULL OR business_source_id IS NULL OR preparation_json IS NULL OR personal_turn_no IS NULL))
+          OR (business_type IS NOT NULL AND (preparation_json IS NULL OR personal_turn_no IS NULL))
+          OR (business_type='QUEST' AND (quest_id IS NULL OR player_quest_id IS NULL)))
+        ORDER BY id ASC LIMIT #{limit}
+    </select>
+
+    <update id="updatePrepared">
+        UPDATE pending_game_check SET attribute_type = #{attributeType}, attribute_value = #{attributeValue},
+        modifier = #{modifier}, difficulty = #{difficulty}, dice_override = #{diceOverride}
+        WHERE id = #{id} AND status = 'WAITING_ROLL' AND attribute_value IS NULL
+    </update>
+    <update id="updateWaitingReroll">
+        UPDATE pending_game_check SET state_version = #{stateVersion}, remaining_social = #{remainingSocial},
+        attempt_no = #{attemptNo}, roll_type = #{rollType}, attempt_history = #{attemptHistory},
+        fallback_used = #{fallbackUsed}, expires_at = #{expiresAt}
+        WHERE id = #{id} AND status = 'WAITING_ROLL'
+    </update>
+    <update id="complete">
+        UPDATE pending_game_check SET state_version = #{stateVersion}, remaining_social = #{remainingSocial},
+        status = 'COMPLETED', attempt_history = #{attemptHistory}, submitted_dice = #{submittedDice},
+        effective_dice = #{effectiveDice}, final_value = #{finalValue}, success = #{success},
+        fallback_used = #{fallbackUsed}, completed_at = NOW(),
+        quest_resolution = #{questResolution}, settlement_operation_id = #{settlementOperationId}
+        WHERE id = #{id} AND status = 'WAITING_ROLL'
+    </update>
+    <update id="cancelWithReason">
+        UPDATE pending_game_check SET status = 'CANCELLED', completed_at = NOW(),
+        state_version = #{stateVersion}, settlement_operation_id = #{operationId},
+        attempt_history = CONCAT(COALESCE(attempt_history, ''), CHAR(10), 'SYSTEM_CANCELLED:', #{reason})
+        WHERE id = #{id} AND status = 'WAITING_ROLL'
+    </update>
+</mapper>

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.room.mapper.RoomMemberMapper">
+
+    <resultMap id="RoomMemberResultMap" type="com.ariaplume.es.room.entity.RoomMember">
+        <id property="id" column="id"/>
+        <result property="roomId" column="room_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="seatNo" column="seat_no"/>
+        <result property="memberRole" column="member_role"/>
+        <result property="readyStatus" column="ready_status"/>
+        <result property="selectedCharacterId" column="selected_character_id"/>
+        <result property="joinedAt" column="joined_at"/>
+        <result property="leftAt" column="left_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.room.entity.RoomMember"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO room_member (
+        room_id,
+        user_id,
+        seat_no,
+        member_role,
+        ready_status,
+        selected_character_id,
+        left_at
+        )
+        VALUES (
+        #{roomId},
+        #{userId},
+        #{seatNo},
+        #{memberRole},
+        #{readyStatus},
+        #{selectedCharacterId},
+        #{leftAt}
+        )
+    </insert>
+
+    <select id="selectByRoomIdAndUserId" resultMap="RoomMemberResultMap">
+        SELECT
+        id,
+        room_id,
+        user_id,
+        seat_no,
+        member_role,
+        ready_status,
+        selected_character_id,
+        joined_at,
+        left_at,
+        created_at,
+        updated_at
+        FROM room_member
+        WHERE room_id = #{roomId}
+        AND user_id = #{userId}
+        AND left_at IS NULL
+    </select>
+
+    <select id="countActiveMembersByRoomId" resultType="int">
+        SELECT COUNT(*)
+        FROM room_member
+        WHERE room_id = #{roomId}
+        AND left_at IS NULL
+    </select>
+
+    <select id="selectActiveMembersByRoomId" resultType="com.ariaplume.es.room.vo.RoomMemberVO">
+        SELECT
+        u.id AS userId,
+        u.username AS username,
+        u.nickname AS nickname,
+        u.avatar_url AS avatarUrl,
+        rm.seat_no AS seatNo,
+        rm.member_role AS memberRole,
+        rm.ready_status AS readyStatus,
+        rm.selected_character_id AS selectedCharacterId,
+        cc.code AS selectedCharacterCode,
+        cc.name AS selectedCharacterName,
+        cc.title AS selectedCharacterTitle,
+        cc.skill_name AS selectedCharacterSkillName,
+        cc.skill_text AS selectedCharacterSkillText,
+        cc.skill_effect_id AS selectedCharacterSkillEffectId,
+        rm.joined_at AS joinedAt
+        FROM room_member rm
+        INNER JOIN app_user u ON rm.user_id = u.id
+        LEFT JOIN character_config cc ON rm.selected_character_id = cc.id
+        WHERE rm.room_id = #{roomId}
+        AND rm.left_at IS NULL
+        ORDER BY rm.seat_no ASC
+    </select>
+
+    <select id="selectActiveSeatNosByRoomId" resultType="int">
+        SELECT seat_no
+        FROM room_member
+        WHERE room_id = #{roomId}
+        AND left_at IS NULL
+        ORDER BY seat_no ASC
+    </select>
+
+    <delete id="deleteByRoomIdAndUserId">
+        DELETE FROM room_member
+        WHERE room_id = #{roomId}
+        AND user_id = #{userId}
+    </delete>
+
+    <delete id="deleteByRoomId">
+        DELETE FROM room_member
+        WHERE room_id = #{roomId}
+    </delete>
+
+    <select id="countByRoomIdAndSelectedCharacterId" resultType="int">
+        SELECT COUNT(*)
+        FROM room_member
+        WHERE room_id = #{roomId}
+        AND selected_character_id = #{selectedCharacterId}
+        AND user_id != #{excludeUserId}
+    </select>
+
+    <update id="updateReadyStatus">
+        UPDATE room_member
+        SET ready_status = #{readyStatus}
+        WHERE room_id = #{roomId}
+        AND user_id = #{userId}
+        AND left_at IS NULL
+    </update>
+
+    <update id="updateSelectedCharacter">
+        UPDATE room_member
+        SET selected_character_id = #{selectedCharacterId}
+        WHERE room_id = #{roomId}
+        AND user_id = #{userId}
+        AND left_at IS NULL
+    </update>
+
+    <update id="resetActiveMembersForNextGame">
+        UPDATE room_member
+        SET ready_status = 'NOT_READY',
+        selected_character_id = NULL
+        WHERE room_id = #{roomId}
+        AND left_at IS NULL
+    </update>
+
+    <select id="selectActiveRoomMembersByRoomId" resultMap="RoomMemberResultMap">
+        SELECT
+        id,
+        room_id,
+        user_id,
+        seat_no,
+        member_role,
+        ready_status,
+        selected_character_id,
+        joined_at,
+        left_at,
+        created_at,
+        updated_at
+        FROM room_member
+        WHERE room_id = #{roomId}
+        AND left_at IS NULL
+        ORDER BY seat_no ASC
+    </select>
+
+</mapper>

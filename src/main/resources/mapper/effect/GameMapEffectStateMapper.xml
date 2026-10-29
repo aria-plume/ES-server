@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.effect.mapper.GameMapEffectStateMapper">
+
+    <resultMap id="GameMapEffectStateResultMap" type="com.ariaplume.es.effect.entity.GameMapEffectState">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="mapId" column="map_id"/>
+        <result property="sourcePlayerId" column="source_player_id"/>
+        <result property="sourceItemId" column="source_item_id"/>
+        <result property="targetCellId" column="target_cell_id"/>
+        <result property="specialEffectId" column="special_effect_id"/>
+        <result property="rangeDistance" column="range_distance"/>
+        <result property="difficultyModifier" column="difficulty_modifier"/>
+        <result property="status" column="status"/>
+        <result property="startRound" column="start_round"/>
+        <result property="startTurnSeq" column="start_turn_seq"/>
+        <result property="expireRound" column="expire_round"/>
+        <result property="expireTurnSeq" column="expire_turn_seq"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.effect.entity.GameMapEffectState"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO game_map_effect_state (
+        game_id,
+        map_id,
+        source_player_id,
+        source_item_id,
+        target_cell_id,
+        special_effect_id,
+        range_distance,
+        difficulty_modifier,
+        status,
+        start_round,
+        start_turn_seq,
+        expire_round,
+        expire_turn_seq
+        )
+        VALUES (
+        #{gameId},
+        #{mapId},
+        #{sourcePlayerId},
+        #{sourceItemId},
+        #{targetCellId},
+        #{specialEffectId},
+        #{rangeDistance},
+        #{difficultyModifier},
+        #{status},
+        #{startRound},
+        #{startTurnSeq},
+        #{expireRound},
+        #{expireTurnSeq}
+        )
+    </insert>
+
+    <select id="selectActiveByGameAndEffect" resultMap="GameMapEffectStateResultMap">
+        SELECT id,
+        game_id,
+        map_id,
+        source_player_id,
+        source_item_id,
+        target_cell_id,
+        special_effect_id,
+        range_distance,
+        difficulty_modifier,
+        status,
+        start_round,
+        start_turn_seq,
+        expire_round,
+        expire_turn_seq,
+        created_at,
+        updated_at
+        FROM game_map_effect_state
+        WHERE game_id = #{gameId}
+        AND special_effect_id = #{specialEffectId}
+        AND status = 'ACTIVE'
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectActiveByGame" resultMap="GameMapEffectStateResultMap">
+        SELECT id,
+        game_id,
+        map_id,
+        source_player_id,
+        source_item_id,
+        target_cell_id,
+        special_effect_id,
+        range_distance,
+        difficulty_modifier,
+        status,
+        start_round,
+        start_turn_seq,
+        expire_round,
+        expire_turn_seq,
+        created_at,
+        updated_at
+        FROM game_map_effect_state
+        WHERE game_id = #{gameId}
+        AND status = 'ACTIVE'
+        ORDER BY id ASC
+    </select>
+
+    <update id="expireById">
+        UPDATE game_map_effect_state
+        SET status = 'EXPIRED'
+        WHERE id = #{id}
+        AND status = 'ACTIVE'
+    </update>
+
+    <update id="expireEndedEffects">
+        UPDATE game_map_effect_state
+        SET status = 'EXPIRED'
+        WHERE game_id = #{gameId}
+        AND status = 'ACTIVE'
+        AND (
+        (expire_round IS NOT NULL AND expire_round &lt; #{currentRound})
+        OR (expire_turn_seq IS NOT NULL AND expire_turn_seq &lt; #{currentTurnSeq})
+        )
+    </update>
+
+</mapper>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.item.turnstart.mapper.PendingTurnStartEffectMapper">
+
+    <resultMap id="PendingTurnStartEffectResultMap" type="com.ariaplume.es.item.turnstart.entity.PendingTurnStartEffect">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="playerId" column="player_id"/>
+        <result property="turnSeq" column="turn_seq"/>
+        <result property="sourcePlayerItemId" column="source_player_item_id"/>
+        <result property="itemId" column="item_id"/>
+        <result property="itemName" column="item_name"/>
+        <result property="effectId" column="effect_id"/>
+        <result property="status" column="status"/>
+        <result property="resultMessage" column="result_message"/>
+    </resultMap>
+
+    <insert id="insertIgnore" parameterType="com.ariaplume.es.item.turnstart.entity.PendingTurnStartEffect">
+        INSERT IGNORE INTO pending_turn_start_effect (
+        game_id,
+        player_id,
+        turn_seq,
+        source_player_item_id,
+        item_id,
+        item_name,
+        effect_id,
+        status
+        )
+        VALUES (
+        #{gameId},
+        #{playerId},
+        #{turnSeq},
+        #{sourcePlayerItemId},
+        #{itemId},
+        #{itemName},
+        #{effectId},
+        #{status}
+        )
+    </insert>
+
+    <select id="countActiveByGamePlayerTurn" resultType="int">
+        SELECT COUNT(*)
+        FROM pending_turn_start_effect
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND turn_seq = #{turnSeq}
+        AND status = 'ACTIVE'
+    </select>
+
+    <select id="selectActiveByGamePlayerTurn" resultMap="PendingTurnStartEffectResultMap">
+        SELECT id, game_id, player_id, turn_seq, source_player_item_id, item_id, item_name,
+        effect_id, status, result_message
+        FROM pending_turn_start_effect
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND turn_seq = #{turnSeq}
+        AND status = 'ACTIVE'
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectFirstActiveByGamePlayerTurn" resultMap="PendingTurnStartEffectResultMap">
+        SELECT id, game_id, player_id, turn_seq, source_player_item_id, item_id, item_name,
+        effect_id, status, result_message
+        FROM pending_turn_start_effect
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND turn_seq = #{turnSeq}
+        AND status = 'ACTIVE'
+        ORDER BY id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectActiveById" resultMap="PendingTurnStartEffectResultMap">
+        SELECT id, game_id, player_id, turn_seq, source_player_item_id, item_id, item_name,
+        effect_id, status, result_message
+        FROM pending_turn_start_effect
+        WHERE id = #{id}
+        AND game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND turn_seq = #{turnSeq}
+        AND status = 'ACTIVE'
+        LIMIT 1
+    </select>
+
+    <update id="updateStatus">
+        UPDATE pending_turn_start_effect
+        SET status = #{status},
+        result_message = #{resultMessage}
+        WHERE id = #{id}
+        AND status = 'ACTIVE'
+    </update>
+
+</mapper>

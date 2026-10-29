@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.boss.mapper.GameBossMapper">
+
+    <resultMap id="GameBossResultMap" type="com.ariaplume.es.boss.entity.GameBoss">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="bossId" column="boss_id"/>
+        <result property="releasedByPlayerId" column="released_by_player_id"/>
+        <result property="sourceInvestigationCardId" column="source_investigation_card_id"/>
+        <result property="status" column="status"/>
+        <result property="progressCount" column="progress_count"/>
+        <result property="requiredProgress" column="required_progress"/>
+        <result property="convertedPartnerId" column="converted_partner_id"/>
+        <result property="releasedAt" column="released_at"/>
+        <result property="resolvedAt" column="resolved_at"/>
+    </resultMap>
+
+    <resultMap id="GameBossDetailResultMap" type="com.ariaplume.es.boss.entity.GameBossDetail">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="bossId" column="boss_id"/>
+        <result property="bossCode" column="boss_code"/>
+        <result property="bossName" column="boss_name"/>
+        <result property="releasedByPlayerId" column="released_by_player_id"/>
+        <result property="sourceInvestigationCardId" column="source_investigation_card_id"/>
+        <result property="status" column="status"/>
+        <result property="progressCount" column="progress_count"/>
+        <result property="requiredProgress" column="required_progress"/>
+        <result property="convertedPartnerId" column="converted_partner_id"/>
+        <result property="releasedAt" column="released_at"/>
+        <result property="resolvedAt" column="resolved_at"/>
+        <result property="suppressionSkill" column="suppression_skill"/>
+        <result property="benefitSkill" column="benefit_skill"/>
+        <result property="attrStrength" column="attr_strength"/>
+        <result property="attrSpeed" column="attr_speed"/>
+        <result property="attrSocial" column="attr_social"/>
+        <result property="attrMagic" column="attr_magic"/>
+        <result property="attrCharm" column="attr_charm"/>
+        <result property="attrMind" column="attr_mind"/>
+        <result property="mainQuestName" column="main_quest_name"/>
+        <result property="mainQuestDescription" column="main_quest_description"/>
+        <result property="rewardDescription" column="reward_description"/>
+        <result property="releaseCondition" column="release_condition"/>
+        <result property="suppressionEffectId" column="suppression_effect_id"/>
+        <result property="benefitEffectId" column="benefit_effect_id"/>
+        <result property="mainQuestType" column="main_quest_type"/>
+        <result property="defeatRewardPrestige" column="defeat_reward_prestige"/>
+        <result property="defeatRewardCoins" column="defeat_reward_coins"/>
+    </resultMap>
+
+    <resultMap id="GameBossRuntimeMarkerResultMap" type="com.ariaplume.es.boss.entity.GameBossRuntimeMarker">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="gameBossId" column="game_boss_id"/>
+        <result property="sourcePlayerId" column="source_player_id"/>
+        <result property="markerType" column="marker_type"/>
+        <result property="markerValue" column="marker_value"/>
+        <result property="status" column="status"/>
+    </resultMap>
+
+    <sql id="GameBossColumns">
+        id, game_id, boss_id, released_by_player_id, source_investigation_card_id,
+        status, progress_count, required_progress, converted_partner_id, released_at, resolved_at
+    </sql>
+
+    <sql id="GameBossDetailColumns">
+        gb.id,
+        gb.game_id,
+        gb.boss_id,
+        bc.boss_code,
+        bc.boss_name,
+        gb.released_by_player_id,
+        gb.source_investigation_card_id,
+        gb.status,
+        gb.progress_count,
+        gb.required_progress,
+        gb.converted_partner_id,
+        gb.released_at,
+        gb.resolved_at,
+        bc.suppression_skill,
+        bc.benefit_skill,
+        bc.attr_strength,
+        bc.attr_speed,
+        bc.attr_social,
+        bc.attr_magic,
+        bc.attr_charm,
+        bc.attr_mind,
+        bc.main_quest_name,
+        bc.main_quest_description,
+        bc.reward_description,
+        bc.release_condition,
+        bc.suppression_effect_id,
+        bc.benefit_effect_id,
+        bc.main_quest_type,
+        bc.defeat_reward_prestige,
+        bc.defeat_reward_coins
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO game_boss (
+            game_id,
+            boss_id,
+            released_by_player_id,
+            source_investigation_card_id,
+            status,
+            required_progress
+        )
+        VALUES (
+            #{gameId},
+            #{bossId},
+            #{releasedByPlayerId},
+            #{sourceInvestigationCardId},
+            #{status},
+            #{requiredProgress}
+        )
+    </insert>
+
+    <select id="selectByGameAndBoss" resultMap="GameBossResultMap">
+        SELECT <include refid="GameBossColumns"/>
+        FROM game_boss
+        WHERE game_id = #{gameId}
+          AND boss_id = #{bossId}
+        LIMIT 1
+    </select>
+
+    <select id="selectDetailById" resultMap="GameBossDetailResultMap">
+        SELECT <include refid="GameBossDetailColumns"/>
+        FROM game_boss gb
+        INNER JOIN boss_config bc ON bc.id = gb.boss_id
+        WHERE gb.id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="selectActiveDetailForGame" resultMap="GameBossDetailResultMap">
+        SELECT <include refid="GameBossDetailColumns"/>
+        FROM game_boss gb
+        INNER JOIN boss_config bc ON bc.id = gb.boss_id
+        WHERE gb.game_id = #{gameId}
+          AND gb.status = 'ACTIVE'
+        <if test="gameBossId != null">
+          AND gb.id = #{gameBossId}
+        </if>
+        ORDER BY gb.id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectDetailsByGame" resultMap="GameBossDetailResultMap">
+        SELECT <include refid="GameBossDetailColumns"/>
+        FROM game_boss gb
+        INNER JOIN boss_config bc ON bc.id = gb.boss_id
+        WHERE gb.game_id = #{gameId}
+        ORDER BY gb.id ASC
+    </select>
+
+    <select id="countActiveByGame" resultType="int">
+        SELECT COUNT(*)
+        FROM game_boss
+        WHERE game_id = #{gameId}
+          AND status = 'ACTIVE'
+    </select>
+
+    <select id="countActiveChallengeableByGameAndPlayer" resultType="int">
+        SELECT COUNT(*)
+        FROM game_boss
+        WHERE game_id = #{gameId}
+          AND status = 'ACTIVE'
+          AND (
+              released_by_player_id IS NULL
+              OR released_by_player_id != #{playerId}
+          )
+    </select>
+
+    <update id="incrementProgress">
+        UPDATE game_boss
+        SET progress_count = progress_count + 1
+        WHERE id = #{id}
+          AND status = 'ACTIVE'
+    </update>
+
+    <select id="countProgressMarker" resultType="int">
+        SELECT COUNT(*)
+        FROM game_boss_progress_marker
+        WHERE game_boss_id = #{gameBossId}
+          AND marker_type = #{markerType}
+          AND marker_value = #{markerValue}
+    </select>
+
+    <insert id="insertProgressMarker">
+        INSERT IGNORE INTO game_boss_progress_marker (
+            game_boss_id,
+            player_id,
+            marker_type,
+            marker_value
+        )
+        VALUES (
+            #{gameBossId},
+            #{playerId},
+            #{markerType},
+            #{markerValue}
+        )
+    </insert>
+
+    <select id="selectTopProgressPlayerIds" resultType="long">
+        SELECT player_id
+        FROM game_boss_progress_marker
+        WHERE game_boss_id = #{gameBossId}
+          AND player_id IS NOT NULL
+        GROUP BY player_id
+        HAVING COUNT(*) = (
+            SELECT MAX(marker_count)
+            FROM (
+                SELECT COUNT(*) AS marker_count
+                FROM game_boss_progress_marker
+                WHERE game_boss_id = #{gameBossId}
+                  AND player_id IS NOT NULL
+                GROUP BY player_id
+            ) ranked_progress
+        )
+    </select>
+
+    <select id="selectRuntimeCounterAmount" resultType="int">
+        SELECT amount
+        FROM game_boss_runtime_counter
+        WHERE game_boss_id = #{gameBossId}
+          AND player_id = #{playerId}
+          AND counter_type = #{counterType}
+          AND turn_seq = #{turnSeq}
+        LIMIT 1
+    </select>
+
+    <insert id="addRuntimeCounterAmount">
+        INSERT INTO game_boss_runtime_counter (
+            game_id,
+            game_boss_id,
+            player_id,
+            counter_type,
+            turn_seq,
+            amount
+        )
+        VALUES (
+            #{gameId},
+            #{gameBossId},
+            #{playerId},
+            #{counterType},
+            #{turnSeq},
+            #{amount}
+        )
+        ON DUPLICATE KEY UPDATE
+            amount = amount + VALUES(amount)
+    </insert>
+
+    <select id="selectActiveRuntimeMarkerByValue" resultMap="GameBossRuntimeMarkerResultMap">
+        SELECT id, game_id, game_boss_id, source_player_id, marker_type, marker_value, status
+        FROM game_boss_runtime_marker
+        WHERE game_id = #{gameId}
+          AND marker_type = #{markerType}
+          AND marker_value = #{markerValue}
+          AND status = 'ACTIVE'
+        ORDER BY id ASC
+        LIMIT 1
+    </select>
+
+    <insert id="insertRuntimeMarker">
+        INSERT INTO game_boss_runtime_marker (
+            game_id,
+            game_boss_id,
+            source_player_id,
+            marker_type,
+            marker_value,
+            status
+        )
+        VALUES (
+            #{gameId},
+            #{gameBossId},
+            #{sourcePlayerId},
+            #{markerType},
+            #{markerValue},
+            'ACTIVE'
+        )
+    </insert>
+
+    <update id="resolveRuntimeMarker">
+        UPDATE game_boss_runtime_marker
+        SET status = 'RESOLVED'
+        WHERE id = #{id}
+          AND status = 'ACTIVE'
+    </update>
+
+    <update id="clearActiveRuntimeMarkers">
+        UPDATE game_boss_runtime_marker
+        SET status = 'CANCELLED'
+        WHERE game_boss_id = #{gameBossId}
+          AND source_player_id = #{sourcePlayerId}
+          AND marker_type = #{markerType}
+          AND status = 'ACTIVE'
+    </update>
+
+    <select id="countActiveRuntimeMarkers" resultType="int">
+        SELECT COUNT(*)
+        FROM game_boss_runtime_marker
+        WHERE game_boss_id = #{gameBossId}
+          AND source_player_id = #{sourcePlayerId}
+          AND marker_type = #{markerType}
+          AND status = 'ACTIVE'
+    </select>
+
+    <update id="markDefeated">
+        UPDATE game_boss
+        SET status = 'DEFEATED',
+            resolved_at = NOW()
+        WHERE id = #{id}
+          AND status = 'ACTIVE'
+    </update>
+
+</mapper>

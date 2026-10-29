@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.history.mapper.GameEventLogMapper">
+
+    <resultMap id="GameEventLogResultMap" type="com.ariaplume.es.history.entity.GameEventLog">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="playerId" column="player_id"/>
+        <result property="operationId" column="operation_id"/>
+        <result property="actorUserId" column="actor_user_id"/>
+        <result property="actionType" column="action_type"/>
+        <result property="eventType" column="event_type"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="targetType" column="target_type"/>
+        <result property="targetId" column="target_id"/>
+        <result property="targetCode" column="target_code"/>
+        <result property="targetName" column="target_name"/>
+        <result property="objectType" column="object_type"/>
+        <result property="objectId" column="object_id"/>
+        <result property="objectCode" column="object_code"/>
+        <result property="resultType" column="result_type"/>
+        <result property="changeType" column="change_type"/>
+        <result property="changeAmount" column="change_amount"/>
+        <result property="stateVersion" column="state_version"/>
+        <result property="roundNo" column="round_no"/>
+        <result property="turnSeq" column="turn_seq"/>
+        <result property="eventSequence" column="event_sequence"/>
+        <result property="origin" column="origin"/>
+        <result property="metadata" column="metadata"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.history.entity.GameEventLog"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO game_event_log (
+        game_id,
+        player_id,
+        operation_id,
+        actor_user_id,
+        action_type,
+        event_type,
+        source_type,
+        target_type,
+        target_id,
+        target_code,
+        target_name,
+        object_type,
+        object_id,
+        object_code,
+        result_type,
+        change_type,
+        change_amount,
+        state_version,
+        round_no,
+        turn_seq,
+        event_sequence,
+        origin,
+        metadata
+        )
+        VALUES (
+        #{gameId},
+        #{playerId},
+        #{operationId},
+        #{actorUserId},
+        #{actionType},
+        #{eventType},
+        #{sourceType},
+        #{targetType},
+        #{targetId},
+        #{targetCode},
+        #{targetName},
+        #{objectType},
+        #{objectId},
+        #{objectCode},
+        #{resultType},
+        #{changeType},
+        #{changeAmount},
+        #{stateVersion},
+        #{roundNo},
+        #{turnSeq},
+        #{eventSequence},
+        #{origin},
+        #{metadata}
+        )
+    </insert>
+
+    <select id="countByPlayerEvent" resultType="int">
+        SELECT COUNT(*)
+        FROM game_event_log
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND event_type = #{eventType}
+    </select>
+
+    <select id="countByPlayerEventAndTarget" resultType="int">
+        SELECT COUNT(*)
+        FROM game_event_log
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND event_type = #{eventType}
+        AND target_type = #{targetType}
+        AND target_id = #{targetId}
+    </select>
+
+    <select id="countByPlayerEventAndTargetName" resultType="int">
+        SELECT COUNT(*)
+        FROM game_event_log
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND event_type = #{eventType}
+        AND target_name = #{targetName}
+    </select>
+
+    <select id="countByPlayerEventAndTargetNameLike" resultType="int">
+        SELECT COUNT(*)
+        FROM game_event_log
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND event_type = #{eventType}
+        AND target_name LIKE CONCAT('%', #{targetNameKeyword}, '%')
+    </select>
+
+    <select id="countByPlayerEventAndTargetCodeTag" resultType="int">
+        SELECT COUNT(*)
+        FROM game_event_log
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND event_type = #{eventType}
+        AND FIND_IN_SET(
+        CAST(#{targetCodeTag} AS CHAR) COLLATE utf8mb4_unicode_ci,
+        target_code COLLATE utf8mb4_unicode_ci
+        ) > 0
+    </select>
+
+</mapper>

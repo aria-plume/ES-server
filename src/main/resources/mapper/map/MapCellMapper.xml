@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.map.mapper.MapCellMapper">
+
+    <resultMap id="MapCellResultMap" type="com.ariaplume.es.map.entity.MapCell">
+        <id property="id" column="id"/>
+        <result property="mapId" column="map_id"/>
+        <result property="cellCode" column="cell_code"/>
+        <result property="cellName" column="cell_name"/>
+        <result property="q" column="q"/>
+        <result property="r" column="r"/>
+        <result property="interactionTags" column="interaction_tags"/>
+    </resultMap>
+
+    <select id="selectById" resultMap="MapCellResultMap">
+        SELECT id, map_id, cell_code, cell_name, q, r, interaction_tags
+        FROM map_cell
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByMapId" resultMap="MapCellResultMap">
+        SELECT id, map_id, cell_code, cell_name, q, r, interaction_tags
+        FROM map_cell
+        WHERE map_id = #{mapId}
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectFirstByMapAndTag" resultMap="MapCellResultMap">
+        SELECT id, map_id, cell_code, cell_name, q, r, interaction_tags
+        FROM map_cell
+        WHERE map_id = #{mapId}
+        AND FIND_IN_SET(
+        CAST(#{tag} AS CHAR) COLLATE utf8mb4_unicode_ci,
+        REPLACE(COALESCE(interaction_tags, '') COLLATE utf8mb4_unicode_ci, ' ', '')
+        ) > 0
+        ORDER BY id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectReachableCells" resultMap="MapCellResultMap">
+        SELECT DISTINCT c.id, c.map_id, c.cell_code, c.cell_name, c.q, c.r, c.interaction_tags
+        FROM map_edge e
+        INNER JOIN map_cell c
+        ON c.id = CASE
+        WHEN e.from_cell_id = #{currentCellId} THEN e.to_cell_id
+        ELSE e.from_cell_id
+        END
+        WHERE e.map_id = #{mapId}
+        AND e.passable = 1
+        AND (e.from_cell_id = #{currentCellId} OR e.to_cell_id = #{currentCellId})
+        ORDER BY c.id ASC
+    </select>
+
+</mapper>

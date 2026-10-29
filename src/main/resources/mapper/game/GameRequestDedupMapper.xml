@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ariaplume.es.game.idempotency.mapper.GameRequestDedupMapper">
+    <resultMap id="DedupMap" type="com.ariaplume.es.game.idempotency.entity.GameRequestDedup">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="playerId" column="player_id"/>
+        <result property="requestId" column="request_id"/>
+        <result property="requestKind" column="request_kind"/>
+        <result property="requestHash" column="request_hash"/>
+        <result property="status" column="status"/>
+        <result property="responseJson" column="response_json"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="completedAt" column="completed_at"/>
+    </resultMap>
+    <select id="selectByKey" resultMap="DedupMap">
+        SELECT * FROM game_request_dedup
+        WHERE game_id=#{gameId} AND player_id=#{playerId} AND request_id=#{requestId}
+        LIMIT 1
+    </select>
+    <insert id="insert" parameterType="com.ariaplume.es.game.idempotency.entity.GameRequestDedup"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO game_request_dedup
+        (game_id, player_id, request_id, request_kind, request_hash, status)
+        VALUES (#{gameId}, #{playerId}, #{requestId}, #{requestKind}, #{requestHash}, 'PROCESSING')
+    </insert>
+    <update id="complete">
+        UPDATE game_request_dedup SET status='COMPLETED', response_json=#{responseJson}, completed_at=NOW()
+        WHERE id=#{id} AND status='PROCESSING'
+    </update>
+</mapper>

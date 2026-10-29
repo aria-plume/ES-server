@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.effect.mapper.PlayerEffectStateMapper">
+
+    <resultMap id="PlayerEffectStateResultMap" type="com.ariaplume.es.effect.entity.PlayerEffectState">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="sourcePlayerId" column="source_player_id"/>
+        <result property="targetPlayerId" column="target_player_id"/>
+        <result property="sourceItemId" column="source_item_id"/>
+        <result property="specialEffectId" column="special_effect_id"/>
+        <result property="status" column="status"/>
+        <result property="startRound" column="start_round"/>
+        <result property="startTurnSeq" column="start_turn_seq"/>
+        <result property="expireRound" column="expire_round"/>
+        <result property="expireTurnSeq" column="expire_turn_seq"/>
+        <result property="remainingTriggerCount" column="remaining_trigger_count"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.effect.entity.PlayerEffectState"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO player_effect_state (
+        game_id,
+        source_player_id,
+        target_player_id,
+        source_item_id,
+        special_effect_id,
+        status,
+        start_round,
+        start_turn_seq,
+        expire_round,
+        expire_turn_seq,
+        remaining_trigger_count
+        )
+        VALUES (
+        #{gameId},
+        #{sourcePlayerId},
+        #{targetPlayerId},
+        #{sourceItemId},
+        #{specialEffectId},
+        #{status},
+        #{startRound},
+        #{startTurnSeq},
+        #{expireRound},
+        #{expireTurnSeq},
+        #{remainingTriggerCount}
+        )
+    </insert>
+
+    <select id="selectActiveByTargetAndEffect" resultMap="PlayerEffectStateResultMap">
+        SELECT id,
+        game_id,
+        source_player_id,
+        target_player_id,
+        source_item_id,
+        special_effect_id,
+        status,
+        start_round,
+        start_turn_seq,
+        expire_round,
+        expire_turn_seq,
+        remaining_trigger_count,
+        created_at,
+        updated_at
+        FROM player_effect_state
+        WHERE game_id = #{gameId}
+        AND target_player_id = #{targetPlayerId}
+        AND special_effect_id = #{specialEffectId}
+        AND status = 'ACTIVE'
+        ORDER BY id ASC
+    </select>
+
+    <select id="countActiveByTargetAndEffect" resultType="int">
+        SELECT COUNT(*)
+        FROM player_effect_state
+        WHERE game_id = #{gameId}
+        AND target_player_id = #{targetPlayerId}
+        AND special_effect_id = #{specialEffectId}
+        AND status = 'ACTIVE'
+    </select>
+
+    <select id="countActiveByTargetAndEffectPrefix" resultType="int">
+        SELECT COUNT(*)
+        FROM player_effect_state
+        WHERE game_id = #{gameId}
+        AND target_player_id = #{targetPlayerId}
+        AND special_effect_id LIKE CONCAT(#{specialEffectPrefix}, '%')
+        AND status = 'ACTIVE'
+    </select>
+
+    <select id="countByTargetAndEffect" resultType="int">
+        SELECT COUNT(*)
+        FROM player_effect_state
+        WHERE game_id = #{gameId}
+        AND target_player_id = #{targetPlayerId}
+        AND special_effect_id = #{specialEffectId}
+    </select>
+
+    <select id="countActiveByGameAndEffect" resultType="int">
+        SELECT COUNT(*)
+        FROM player_effect_state
+        WHERE game_id = #{gameId}
+        AND special_effect_id = #{specialEffectId}
+        AND status = 'ACTIVE'
+    </select>
+
+    <update id="consumeOneTrigger">
+        UPDATE player_effect_state
+        SET remaining_trigger_count = CASE
+        WHEN remaining_trigger_count IS NULL THEN NULL
+        ELSE GREATEST(remaining_trigger_count - 1, 0)
+        END,
+        status = CASE
+        WHEN remaining_trigger_count IS NULL THEN 'CONSUMED'
+        WHEN remaining_trigger_count &lt;= 1 THEN 'CONSUMED'
+        ELSE status
+        END
+        WHERE id = #{id}
+        AND status = 'ACTIVE'
+    </update>
+
+    <update id="consumeActiveByTargetAndEffect">
+        UPDATE player_effect_state
+        SET remaining_trigger_count = 0,
+        status = 'CONSUMED'
+        WHERE game_id = #{gameId}
+        AND target_player_id = #{targetPlayerId}
+        AND special_effect_id = #{specialEffectId}
+        AND status = 'ACTIVE'
+    </update>
+
+    <update id="consumeActiveByTargetAndEffectPrefix">
+        UPDATE player_effect_state
+        SET remaining_trigger_count = 0,
+        status = 'CONSUMED'
+        WHERE game_id = #{gameId}
+        AND target_player_id = #{targetPlayerId}
+        AND special_effect_id LIKE CONCAT(#{specialEffectPrefix}, '%')
+        AND status = 'ACTIVE'
+    </update>
+
+    <update id="expireEndedEffects">
+        UPDATE player_effect_state
+        SET status = 'EXPIRED'
+        WHERE game_id = #{gameId}
+        AND status = 'ACTIVE'
+        AND (
+        (expire_round IS NOT NULL AND expire_round &lt; #{currentRound})
+        OR (expire_turn_seq IS NOT NULL AND expire_turn_seq &lt; #{currentTurnSeq})
+        )
+    </update>
+</mapper>

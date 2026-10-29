@@ -1,0 +1,522 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.shop.mapper.PlayerItemMapper">
+
+    <resultMap id="PlayerItemResultMap" type="com.ariaplume.es.shop.entity.PlayerItem">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="playerId" column="player_id"/>
+        <result property="itemId" column="item_id"/>
+        <result property="itemCardId" column="item_card_id"/>
+        <result property="location" column="location"/>
+        <result property="sourceTag" column="source_tag"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="PlayerItemDetailResultMap" type="com.ariaplume.es.shop.entity.PlayerItemDetail">
+        <id property="playerItemId" column="player_item_id"/>
+        <result property="itemId" column="item_id"/>
+        <result property="itemCardId" column="item_card_id"/>
+        <result property="itemName" column="item_name"/>
+        <result property="itemType" column="item_type"/>
+        <result property="itemCategory" column="item_category"/>
+        <result property="buyPrice" column="buy_price"/>
+        <result property="sellPrice" column="sell_price"/>
+        <result property="description" column="description"/>
+        <result property="itemTag" column="item_tag"/>
+        <result property="specialEffectId" column="special_effect_id"/>
+        <result property="effectConfig" column="effect_config"/>
+        <result property="location" column="location"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="ItemConfigResultMap" type="com.ariaplume.es.shop.entity.ItemConfig">
+        <id property="id" column="id"/>
+        <result property="itemName" column="item_name"/>
+        <result property="itemType" column="item_type"/>
+        <result property="itemCategory" column="item_category"/>
+        <result property="buyPrice" column="buy_price"/>
+        <result property="sellPrice" column="sell_price"/>
+        <result property="description" column="description"/>
+        <result property="itemTag" column="item_tag"/>
+        <result property="purchasable" column="purchasable"/>
+        <result property="deckType" column="deck_type"/>
+        <result property="attrStrengthDelta" column="attr_strength_delta"/>
+        <result property="attrSpeedDelta" column="attr_speed_delta"/>
+        <result property="attrSocialDelta" column="attr_social_delta"/>
+        <result property="attrCharmDelta" column="attr_charm_delta"/>
+        <result property="attrMagicDelta" column="attr_magic_delta"/>
+        <result property="attrMindDelta" column="attr_mind_delta"/>
+        <result property="attributeDurationType" column="attribute_duration_type"/>
+        <result property="attributeDurationValue" column="attribute_duration_value"/>
+        <result property="specialEffectId" column="special_effect_id"/>
+        <result property="effectType" column="effect_type"/>
+        <result property="effectAttribute" column="effect_attribute"/>
+        <result property="effectValue" column="effect_value"/>
+        <result property="effectConfig" column="effect_config"/>
+        <result property="sourceRow" column="source_row"/>
+        <result property="enabled" column="enabled"/>
+    </resultMap>
+
+    <insert id="insert"
+            parameterType="com.ariaplume.es.shop.entity.PlayerItem"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO player_item (
+        game_id,
+        player_id,
+        item_id,
+        item_card_id,
+        location,
+        source_tag
+        )
+        VALUES (
+        #{gameId},
+        #{playerId},
+        #{itemId},
+        #{itemCardId},
+        #{location},
+        #{sourceTag}
+        )
+    </insert>
+
+    <select id="selectById" resultMap="PlayerItemResultMap">
+        SELECT id, game_id, player_id, item_id, item_card_id, location, source_tag, created_at
+        FROM player_item
+        WHERE id = #{id}
+    </select>
+
+    <select id="countHandUsableItems" resultType="int">
+        SELECT COUNT(*)
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location = 'HAND'
+        AND i.enabled = 1
+        AND i.item_type IN ('CONSUMABLE', 'SKILL')
+    </select>
+
+    <select id="countHandEquipmentItems" resultType="int">
+        SELECT COUNT(*)
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location = 'HAND'
+        AND i.enabled = 1
+        AND i.item_type = 'EQUIPMENT'
+    </select>
+
+    <select id="countSellableItems" resultType="int">
+        SELECT COUNT(*)
+        FROM player_item
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND location IN ('HAND', 'EQUIPPED')
+    </select>
+
+    <select id="countOwnedItem" resultType="int">
+        SELECT COUNT(*)
+        FROM player_item
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND item_id = #{itemId}
+        AND location IN ('HAND', 'EQUIPPED')
+    </select>
+
+    <select id="countOwnedItemByName" resultType="int">
+        SELECT COUNT(*)
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location IN ('HAND', 'EQUIPPED')
+        AND i.enabled = 1
+        AND (i.item_name = #{itemName}
+             OR (#{itemName} = '椹箘閾? AND i.item_name = '韫勯搧')
+             OR (#{itemName} = '鏈嶈' AND i.item_category = '鏈嶈'))
+    </select>
+
+    <select id="countOwnedItemByCategory" resultType="int">
+        SELECT COUNT(DISTINCT pi.id)
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        LEFT JOIN player_effect_state pes
+        ON pes.game_id = pi.game_id
+        AND pes.target_player_id = pi.player_id
+        AND pes.source_item_id = pi.id
+        AND pes.status = 'ACTIVE'
+        AND pes.special_effect_id LIKE 'CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY_%'
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location IN ('HAND', 'EQUIPPED')
+        AND i.enabled = 1
+        AND COALESCE(
+        SUBSTRING(pes.special_effect_id, CHAR_LENGTH('CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY_') + 1),
+        i.item_category
+        ) = #{itemCategory}
+    </select>
+
+    <select id="countEquippedItem" resultType="int">
+        SELECT COUNT(*)
+        FROM player_item
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND item_id = #{itemId}
+        AND location = 'EQUIPPED'
+    </select>
+
+    <select id="countEquippedItems" resultType="int">
+        SELECT COUNT(*)
+        FROM player_item
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND location = 'EQUIPPED'
+    </select>
+
+    <select id="countLoadItems" resultType="int">
+        SELECT COUNT(*)
+        FROM player_item
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND location IN ('HAND', 'EQUIPPED')
+    </select>
+
+    <select id="sumEquippedLoadBonus" resultType="java.lang.Integer">
+        SELECT COALESCE(SUM(
+        CASE
+        WHEN i.special_effect_id = 'TRAILER_LOAD_PLUS_1_NO_PARTNER_SWAP' THEN 1
+        ELSE 0
+        END
+        ), 0)
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location = 'EQUIPPED'
+        AND i.enabled = 1
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = pi.game_id
+        AND pes.target_player_id = pi.player_id
+        AND pes.special_effect_id = 'BLACK_STONE_STEAL_DISABLE_TARGET'
+        AND pes.source_item_id = pi.id
+        AND pes.status = 'ACTIVE'
+        )
+    </select>
+
+    <select id="sumActiveLoadDelta" resultType="java.lang.Integer">
+        SELECT COALESCE(SUM(
+        CASE
+        WHEN special_effect_id = 'TRAILER_TEMP_LOAD_PLUS' THEN remaining_trigger_count
+        WHEN special_effect_id = 'TRAILER_TEMP_LOAD_MINUS' THEN -remaining_trigger_count
+        ELSE 0
+        END
+        ), 0)
+        FROM player_effect_state
+        WHERE game_id = #{gameId}
+        AND target_player_id = #{playerId}
+        AND status = 'ACTIVE'
+        AND special_effect_id IN ('TRAILER_TEMP_LOAD_PLUS', 'TRAILER_TEMP_LOAD_MINUS')
+    </select>
+
+    <select id="sumEquippedCheckModifier" resultType="java.lang.Integer">
+        SELECT COALESCE(SUM(
+        CASE #{attributeType}
+        WHEN 'STRENGTH' THEN i.attr_strength_delta
+        WHEN 'SPEED' THEN i.attr_speed_delta
+        WHEN 'SOCIAL' THEN i.attr_social_delta
+        WHEN 'CHARM' THEN i.attr_charm_delta
+        WHEN 'MAGIC' THEN i.attr_magic_delta
+        WHEN 'MIND' THEN i.attr_mind_delta
+        ELSE 0
+        END
+        ), 0)
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location = 'EQUIPPED'
+        AND i.enabled = 1
+    </select>
+
+    <select id="selectEquippedItemConfigs" resultMap="ItemConfigResultMap">
+        SELECT i.id, i.item_name, i.item_type, i.item_category, i.buy_price, i.sell_price, i.description,
+        i.item_tag, i.purchasable, i.deck_type,
+        i.attr_strength_delta, i.attr_speed_delta, i.attr_social_delta, i.attr_charm_delta,
+        i.attr_magic_delta, i.attr_mind_delta, i.attribute_duration_type, i.attribute_duration_value,
+        i.special_effect_id, i.effect_type, i.effect_attribute, i.effect_value,
+        i.effect_config, i.source_row, i.enabled
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location = 'EQUIPPED'
+        AND i.enabled = 1
+    </select>
+
+    <select id="selectHandEquipmentItemConfigs" resultMap="ItemConfigResultMap">
+        SELECT i.id, i.item_name, i.item_type, i.item_category, i.buy_price, i.sell_price, i.description,
+        i.item_tag, i.purchasable, i.deck_type,
+        i.attr_strength_delta, i.attr_speed_delta, i.attr_social_delta, i.attr_charm_delta,
+        i.attr_magic_delta, i.attr_mind_delta, i.attribute_duration_type, i.attribute_duration_value,
+        i.special_effect_id, i.effect_type, i.effect_attribute, i.effect_value,
+        i.effect_config, i.source_row, i.enabled
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location = 'HAND'
+        AND i.item_type = 'EQUIPMENT'
+        AND i.enabled = 1
+    </select>
+
+    <select id="selectEquippedItem" resultMap="PlayerItemResultMap">
+        SELECT id, game_id, player_id, item_id, item_card_id, location, source_tag, created_at
+        FROM player_item
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND location = 'EQUIPPED'
+        ORDER BY updated_at DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectEquippedPlayerItem" resultMap="PlayerItemResultMap">
+        SELECT id, game_id, player_id, item_id, item_card_id, location, source_tag, created_at
+        FROM player_item
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND location = 'EQUIPPED'
+        AND id = #{playerItemId}
+        LIMIT 1
+    </select>
+
+    <select id="selectHandItemBySpecialEffect" resultMap="PlayerItemResultMap">
+        SELECT pi.id, pi.game_id, pi.player_id, pi.item_id, pi.item_card_id, pi.location, pi.source_tag, pi.created_at
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location = 'HAND'
+        AND i.enabled = 1
+        AND i.special_effect_id = #{specialEffectId}
+        <if test="playerItemId != null">
+            AND pi.id = #{playerItemId}
+        </if>
+        ORDER BY pi.id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectOwnedItemByName" resultMap="PlayerItemResultMap">
+        SELECT pi.id, pi.game_id, pi.player_id, pi.item_id, pi.item_card_id, pi.location, pi.source_tag, pi.created_at
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location IN ('HAND', 'EQUIPPED')
+        AND i.enabled = 1
+        AND (i.item_name = #{itemName}
+             OR (#{itemName} = '椹箘閾? AND i.item_name = '韫勯搧')
+             OR (#{itemName} = '鏈嶈' AND i.item_category = '鏈嶈'))
+        ORDER BY
+        CASE pi.location
+        WHEN 'HAND' THEN 1
+        WHEN 'EQUIPPED' THEN 2
+        ELSE 3
+        END,
+        pi.id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectOwnedItem" resultMap="PlayerItemResultMap">
+        SELECT id, game_id, player_id, item_id, item_card_id, location, source_tag, created_at
+        FROM player_item
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND item_id = #{itemId}
+        AND location IN ('HAND', 'EQUIPPED')
+        ORDER BY
+        CASE location
+        WHEN 'HAND' THEN 1
+        WHEN 'EQUIPPED' THEN 2
+        ELSE 3
+        END,
+        id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectOwnedItemByCategory" resultMap="PlayerItemResultMap">
+        SELECT pi.id, pi.game_id, pi.player_id, pi.item_id, pi.item_card_id, pi.location, pi.source_tag, pi.created_at
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        LEFT JOIN player_effect_state pes
+        ON pes.game_id = pi.game_id
+        AND pes.target_player_id = pi.player_id
+        AND pes.source_item_id = pi.id
+        AND pes.status = 'ACTIVE'
+        AND pes.special_effect_id LIKE 'CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY_%'
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location IN ('HAND', 'EQUIPPED')
+        AND i.enabled = 1
+        AND COALESCE(
+        SUBSTRING(pes.special_effect_id, CHAR_LENGTH('CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY_') + 1),
+        i.item_category
+        ) = #{itemCategory}
+        ORDER BY
+        CASE pi.location
+        WHEN 'HAND' THEN 1
+        WHEN 'EQUIPPED' THEN 2
+        ELSE 3
+        END,
+        pi.id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectEffectiveItemCategory" resultType="java.lang.String">
+        SELECT COALESCE(
+        SUBSTRING(pes.special_effect_id, CHAR_LENGTH('CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY_') + 1),
+        i.item_category
+        )
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        LEFT JOIN player_effect_state pes
+        ON pes.game_id = pi.game_id
+        AND pes.target_player_id = pi.player_id
+        AND pes.source_item_id = pi.id
+        AND pes.status = 'ACTIVE'
+        AND pes.special_effect_id LIKE 'CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY_%'
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.id = #{playerItemId}
+        LIMIT 1
+    </select>
+
+    <select id="countEquippedSpecialEffect" resultType="int">
+        SELECT COUNT(*)
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location = 'EQUIPPED'
+        AND i.enabled = 1
+        AND i.special_effect_id = #{specialEffectId}
+        AND NOT EXISTS (
+        SELECT 1
+        FROM player_effect_state pes
+        WHERE pes.game_id = pi.game_id
+        AND pes.target_player_id = pi.player_id
+        AND pes.special_effect_id = 'BLACK_STONE_STEAL_DISABLE_TARGET'
+        AND pes.source_item_id = pi.id
+        AND pes.status = 'ACTIVE'
+        )
+    </select>
+
+    <select id="selectStealableItem" resultMap="PlayerItemResultMap">
+        SELECT id, game_id, player_id, item_id, item_card_id, location, source_tag, created_at
+        FROM player_item
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND location IN ('HAND', 'EQUIPPED')
+        <if test="playerItemId != null">
+            AND id = #{playerItemId}
+        </if>
+        ORDER BY
+        CASE location
+        WHEN 'HAND' THEN 1
+        WHEN 'EQUIPPED' THEN 2
+        ELSE 3
+        END,
+        id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectDetailsByGameIdAndPlayerId" resultMap="PlayerItemDetailResultMap">
+        SELECT
+        pi.id AS player_item_id,
+        pi.item_id,
+        pi.item_card_id,
+        i.item_name,
+        i.item_type,
+        COALESCE(
+        SUBSTRING(pes.special_effect_id, CHAR_LENGTH('CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY_') + 1),
+        i.item_category
+        ) AS item_category,
+        i.buy_price,
+        i.sell_price,
+        i.description,
+        i.item_tag,
+        i.special_effect_id,
+        i.effect_config,
+        pi.location,
+        pi.created_at
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        LEFT JOIN player_effect_state pes
+        ON pes.game_id = pi.game_id
+        AND pes.target_player_id = pi.player_id
+        AND pes.source_item_id = pi.id
+        AND pes.status = 'ACTIVE'
+        AND pes.special_effect_id LIKE 'CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY_%'
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        ORDER BY
+        CASE pi.location
+        WHEN 'HAND' THEN 1
+        WHEN 'EQUIPPED' THEN 2
+        WHEN 'USED' THEN 3
+        WHEN 'DISCARD' THEN 4
+        ELSE 4
+        END,
+        pi.created_at DESC,
+        pi.id DESC
+    </select>
+
+    <select id="selectEquippedTurnStartOptionalItems" resultMap="PlayerItemDetailResultMap">
+        SELECT
+        pi.id AS player_item_id,
+        pi.item_id,
+        pi.item_card_id,
+        i.item_name,
+        i.item_type,
+        i.item_category,
+        i.buy_price,
+        i.sell_price,
+        i.description,
+        i.item_tag,
+        i.special_effect_id,
+        i.effect_config,
+        pi.location,
+        pi.created_at
+        FROM player_item pi
+        INNER JOIN item_config i ON pi.item_id = i.id
+        WHERE pi.game_id = #{gameId}
+        AND pi.player_id = #{playerId}
+        AND pi.location = 'EQUIPPED'
+        AND i.enabled = 1
+        AND i.special_effect_id IN
+        <foreach collection="effectIds" item="effectId" open="(" separator="," close=")">
+            #{effectId}
+        </foreach>
+        ORDER BY pi.id ASC
+    </select>
+
+    <update id="updateLocation">
+        UPDATE player_item
+        SET location = #{location}
+        WHERE id = #{id}
+    </update>
+
+    <update id="transferOwner">
+        UPDATE player_item
+        SET player_id = #{playerId},
+        location = #{location}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ariaplume.es.shop.mapper.GameItemCardMapper">
+
+    <resultMap id="GameItemCardResultMap" type="com.ariaplume.es.shop.entity.GameItemCard">
+        <id property="id" column="id"/>
+        <result property="gameId" column="game_id"/>
+        <result property="itemId" column="item_id"/>
+        <result property="cardStatus" column="card_status"/>
+        <result property="ownerPlayerId" column="owner_player_id"/>
+        <result property="shopShelfId" column="shop_shelf_id"/>
+        <result property="playerItemId" column="player_item_id"/>
+        <result property="discardReason" column="discard_reason"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insertInitialDeckCards">
+        INSERT INTO game_item_card (
+        game_id,
+        item_id,
+        card_status
+        )
+        SELECT
+        #{gameId},
+        ic.id,
+        'DECK'
+        FROM item_config ic
+        INNER JOIN (
+        SELECT 1 AS copy_no
+        UNION ALL
+        SELECT 2 AS copy_no
+        UNION ALL
+        SELECT 3 AS copy_no
+        UNION ALL
+        SELECT 4 AS copy_no
+        UNION ALL
+        SELECT 5 AS copy_no
+        UNION ALL
+        SELECT 6 AS copy_no
+        UNION ALL
+        SELECT 7 AS copy_no
+        UNION ALL
+        SELECT 8 AS copy_no
+        UNION ALL
+        SELECT 9 AS copy_no
+        UNION ALL
+        SELECT 10 AS copy_no
+        ) copies ON copies.copy_no &lt;= ic.deck_copy_count
+        WHERE ic.enabled = 1
+        AND ic.purchasable = 1
+        AND ic.deck_type = 'SHOP'
+        AND ic.buy_price IS NOT NULL
+        AND ic.deck_copy_count &gt; 0
+    </insert>
+
+    <select id="countByGameId" resultType="int">
+        SELECT COUNT(*)
+        FROM game_item_card
+        WHERE game_id = #{gameId}
+    </select>
+
+    <select id="selectById" resultMap="GameItemCardResultMap">
+        SELECT id, game_id, item_id, card_status, owner_player_id, shop_shelf_id,
+        player_item_id, discard_reason, created_at, updated_at
+        FROM game_item_card
+        WHERE id = #{cardId}
+    </select>
+
+    <select id="selectRandomDeckCard" resultMap="GameItemCardResultMap">
+        SELECT id, game_id, item_id, card_status, owner_player_id, shop_shelf_id,
+        player_item_id, discard_reason, created_at, updated_at
+        FROM game_item_card
+        WHERE game_id = #{gameId}
+        AND card_status = 'DECK'
+        ORDER BY RAND()
+        LIMIT 1
+    </select>
+
+    <select id="selectPlayerCardsByStatus" resultMap="GameItemCardResultMap">
+        SELECT id, game_id, item_id, card_status, owner_player_id, shop_shelf_id,
+        player_item_id, discard_reason, created_at, updated_at
+        FROM game_item_card
+        WHERE game_id = #{gameId}
+        AND owner_player_id = #{ownerPlayerId}
+        AND card_status = #{cardStatus}
+        ORDER BY id ASC
+    </select>
+
+    <update id="reshuffleDiscardIntoDeck">
+        UPDATE game_item_card
+        SET card_status = 'DECK',
+        owner_player_id = NULL,
+        shop_shelf_id = NULL,
+        player_item_id = NULL,
+        discard_reason = NULL
+        WHERE game_id = #{gameId}
+        AND card_status = 'DISCARD'
+    </update>
+
+    <update id="moveToShelf">
+        UPDATE game_item_card
+        SET card_status = 'SHELF',
+        owner_player_id = NULL,
+        shop_shelf_id = #{shopShelfId},
+        player_item_id = NULL,
+        discard_reason = NULL
+        WHERE id = #{cardId}
+    </update>
+
+    <update id="moveToPlayer">
+        UPDATE game_item_card
+        SET card_status = #{cardStatus},
+        owner_player_id = #{ownerPlayerId},
+        shop_shelf_id = NULL,
+        player_item_id = #{playerItemId},
+        discard_reason = NULL
+        WHERE id = #{cardId}
+    </update>
+
+    <update id="moveShelfCardToPlayer">
+        UPDATE game_item_card
+        SET card_status = #{cardStatus},
+        owner_player_id = #{ownerPlayerId},
+        shop_shelf_id = NULL,
+        player_item_id = #{playerItemId},
+        discard_reason = NULL
+        WHERE id = #{cardId}
+    </update>
+
+    <update id="moveShelfCardToReserved">
+        UPDATE game_item_card
+        SET card_status = 'RESERVED',
+        owner_player_id = #{ownerPlayerId},
+        shop_shelf_id = NULL,
+        player_item_id = NULL,
+        discard_reason = NULL
+        WHERE id = #{cardId}
+    </update>
+
+    <update id="movePlayerCardStatus">
+        UPDATE game_item_card
+        SET card_status = #{cardStatus}
+        WHERE id = #{cardId}
+    </update>
+
+    <update id="movePlayerCardsToDeckExcept">
+        UPDATE game_item_card
+        SET card_status = 'DECK',
+        owner_player_id = NULL,
+        shop_shelf_id = NULL,
+        player_item_id = NULL,
+        discard_reason = NULL
+        WHERE game_id = #{gameId}
+        AND owner_player_id = #{ownerPlayerId}
+        AND card_status = #{cardStatus}
+        AND id != #{exceptCardId}
+    </update>
+
+    <update id="discardCard">
+        UPDATE game_item_card
+        SET card_status = 'DISCARD',
+        owner_player_id = NULL,
+        shop_shelf_id = NULL,
+        player_item_id = NULL,
+        discard_reason = #{discardReason}
+        WHERE id = #{cardId}
+    </update>
+
+    <insert id="insertDiscardTurn">
+        INSERT IGNORE INTO player_item_discard_turn (
+        game_id,
+        player_id,
+        round_no
+        )
+        VALUES (
+        #{gameId},
+        #{playerId},
+        #{roundNo}
+        )
+    </insert>
+
+    <select id="countDiscardTurn" resultType="int">
+        SELECT COUNT(*)
+        FROM player_item_discard_turn
+        WHERE game_id = #{gameId}
+        AND player_id = #{playerId}
+        AND round_no = #{roundNo}
+    </select>
+</mapper>
