@@ -16,8 +16,11 @@ import static com.ariaplume.es.game.engine.EngineStore.*;
 public class GameResourceCopies {
     private final EngineStore store;
     private final EngineAdmission admission;
+    private final com.ariaplume.es.map.service.MapService maps;
 
-    public GameResourceCopies(EngineStore store, EngineAdmission admission) { this.store = store; this.admission = admission; }
+    public GameResourceCopies(EngineStore store, EngineAdmission admission, com.ariaplume.es.map.service.MapService maps) {
+        this.store = store; this.admission = admission; this.maps = maps;
+    }
 
     public void requireObjectiveSchema() {
         store.jdbc().execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection->{
@@ -32,6 +35,10 @@ public class GameResourceCopies {
 
     // 只在开局事务的一致读快照中访问模板；运行查询永不调用本方法。
     public String copy(long gameId, long mapId) {
+        return copy(gameId,mapId,EngineAdmission.BATCH);
+    }
+    public String copy(long gameId,long mapId,String batch) {
+        EngineAdmission.manifest(batch);
         var rowsByKind = new EnumMap<ResourceKind,List<Map<String,Object>>>(ResourceKind.class);
         for (var kind : ResourceKind.values()) {
             String order = kind == ResourceKind.PARTNER_ATTRIBUTE ? "partner_id" : "id";
@@ -39,12 +46,16 @@ public class GameResourceCopies {
                     ? " WHERE map_id=" + mapId : "") + " ORDER BY " + order);
             rowsByKind.put(kind, rows);
         }
-        validate(rowsByKind);
+        maps.buildMapResponse(mapId);
+        validate(rowsByKind,batch);
         var parentCopies = new EnumMap<ResourceKind,Map<Long,Long>>(ResourceKind.class);
         var parentAdmitted = new EnumMap<ResourceKind,Map<Long,Boolean>>(ResourceKind.class);
         var digestInput = new ArrayList<Object>();
-        digestInput.add(EngineAdmission.manifest());
+        digestInput.add(EngineAdmission.manifest(batch));
+        digestInput.add(Map.of("mapId",mapId));
         for (var kind : ResourceKind.values()) {
+            // 地图始终读取公共表；其余资源仍冻结为本局副本。
+            if(kind==ResourceKind.CELL || kind==ResourceKind.EDGE)continue;
             var ids = new HashMap<Long,Long>(); var allowedIds = new HashMap<Long,Boolean>();
             for (var raw : rowsByKind.get(kind)) {
                 var row = new LinkedHashMap<String,Object>();
@@ -56,10 +67,17 @@ public class GameResourceCopies {
                 long logicalId = n(row, kind == ResourceKind.PARTNER_ATTRIBUTE ? "partner_id" : "id");
                 Long parent = kind.parent == null ? null : parentCopies.get(kind.parent).get(n(row,kind.parentKey));
                 if (kind.parent != null && parent == null) fail("子配置找不到本局父配置：" + kind + ":" + logicalId);
-                boolean allowed = kind.parent == null ? admission.admitted(kind, row)
+                boolean allowed = kind.parent == null ? admission.admitted(kind, row,batch)
                         : parentAdmitted.get(kind.parent).getOrDefault(n(row,kind.parentKey), false) && (row.get("enabled")==null || n(row,"enabled")==1);
                 if(Boolean.FALSE.equals(row.get("runtime_enabled")))allowed=false;
+                if(kind==ResourceKind.PARTNER_SKILL && "BOND".equals(s(row,"skill_type")) && rowsByKind.get(ResourceKind.PARTNER).stream()
+                        .anyMatch(p->n(p,"id")==n(raw,"partner_id") && EnginePartnerPassives.EFFECTS.containsKey(s(p,"partner_code")))) {
+                    row.put("runtime_enabled",false);allowed=false;
+                }
                 if(kind==ResourceKind.PARTNER_RECRUIT && "ITEM_SPEND".equals(s(row,"condition_type")) && n(row,"required_item_id")==1028) {
+                    row.put("runtime_enabled",false);row.put("unavailable_reason","DEPENDENCY_NOT_ADMITTED");
+                }
+                if(allowed && kind==ResourceKind.PARTNER_RECRUIT && row.get("required_item_id")!=null && Set.of(1010L,1014L).contains(n(row,"required_item_id"))) {
                     row.put("runtime_enabled",false);row.put("unavailable_reason","DEPENDENCY_NOT_ADMITTED");
                 }
                 String code = code(kind,row);
@@ -105,16 +123,35 @@ public class GameResourceCopies {
             String phase=effect.contains("START_DRAW")?"START":effect.contains("QUEST_COMPLETE")?"EVENT":effect.contains("BOND_")?"START":"MIDDLE";
             int priority=effect.contains("START_DRAW")?1000000:effect.contains("BOND_")?20:10;
             store.insert("INSERT INTO game_effect_definition(game_id,effect_code,phase,priority,trigger_json) VALUES(?,?,?,?,?)",
-                    gameId,effect,phase,priority,json(Map.of("source",EngineAdmission.BATCH,"enabled",true)));
+                    gameId,effect,phase,priority,json(Map.of("source",batch,"enabled",true)));
         }
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(json(digestInput).getBytes(StandardCharsets.UTF_8)));
         } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
 
-    private void validate(Map<ResourceKind,List<Map<String,Object>>> all) {
+    private void validateNewPartner(Map<ResourceKind,List<Map<String,Object>>> all,String code,long id) {
+        var normal=all.get(ResourceKind.PARTNER_SKILL).stream().filter(r->n(r,"partner_id")==id && n(r,"enabled")==1 && !"BOND".equals(s(r,"skill_type"))).toList();
+        if(normal.size()!=1 || !"NORMAL".equals(s(normal.get(0),"skill_type")) || !EnginePartnerPassives.EFFECTS.get(code).equals(s(normal.get(0),"effect_id"))
+                || normal.get(0).get("effect_config")!=null)fail("伙伴被动配置不符合核定规则："+code);
+        var rules=all.get(ResourceKind.PARTNER_RECRUIT).stream().filter(r->n(r,"partner_id")==id && n(r,"enabled")==1)
+                .sorted(Comparator.comparingLong(r->n(r,"sort_order"))).toList();
+        if(rules.size()!=2)fail("伙伴招募方式数量不符："+code);
+        var prestige=rules.get(0);var alt=rules.get(1);
+        int base=switch(code){case "LYRA"->2;case "CHEESE_SANDWICH"->3;default->4;};
+        if(!"DEFAULT_PRESTIGE".equals(s(prestige,"condition_type")) || n(prestige,"cost_prestige")!=base
+                || n(alt,"cost_prestige")!=0 || n(alt,"required_item_quantity")!=1
+                || !switch(code){
+                    case "LYRA"->"ITEM_OWNED".equals(s(alt,"condition_type")) && n(alt,"required_item_id")==1010 && n(alt,"consume_item")==0;
+                    case "CHEESE_SANDWICH"->"ITEM_CATEGORY_SPEND".equals(s(alt,"condition_type")) && "杂物".equals(s(alt,"required_item_category")) && n(alt,"consume_item")==1;
+                    default->"ITEM_SPEND".equals(s(alt,"condition_type")) && n(alt,"required_item_id")==1014 && n(alt,"consume_item")==1;
+                })fail("伙伴招募方式不符合核定规则："+code);
+        if(rules.stream().anyMatch(r->n(r,"cost_social")!=0 || n(r,"cost_coins")!=0 || r.get("attribute_type")!=null || r.get("history_event_type")!=null))
+            fail("伙伴招募含未核定附加条件："+code);
+    }
+    private void validate(Map<ResourceKind,List<Map<String,Object>>> all,String batch) {
         for(String code:EngineAdmission.CHARACTERS)if(all.get(ResourceKind.CHARACTER).stream().noneMatch(r->code.equals(s(r,"code")) && admission.admitted(ResourceKind.CHARACTER,r)))fail("准入角色配置缺失或停用："+code);
-        for(String code:EngineAdmission.PARTNERS)if(all.get(ResourceKind.PARTNER).stream().noneMatch(r->code.equals(s(r,"partner_code")) && admission.admitted(ResourceKind.PARTNER,r)))fail("准入伙伴配置缺失或停用："+code);
+        for(String code:EngineAdmission.partnersForBatch(batch))if(all.get(ResourceKind.PARTNER).stream().noneMatch(r->code.equals(s(r,"partner_code")) && admission.admitted(ResourceKind.PARTNER,r,batch)))fail("准入伙伴配置缺失或停用："+code);
         for(String code:EngineAdmission.QUESTS)if(all.get(ResourceKind.QUEST).stream().noneMatch(r->code.equals(s(r,"quest_code")) && admission.admitted(ResourceKind.QUEST,r)))fail("准入任务配置缺失或停用："+code);
         for(long id:EngineAdmission.ITEMS)if(all.get(ResourceKind.ITEM).stream().noneMatch(r->n(r,"id")==id && admission.admitted(ResourceKind.ITEM,r)))fail("准入道具配置缺失或停用："+id);
         var characters = all.get(ResourceKind.CHARACTER).stream().filter(row->admission.admitted(ResourceKind.CHARACTER,row)).toList();
@@ -122,10 +159,8 @@ public class GameResourceCopies {
         var cells = all.get(ResourceKind.CELL);
         if(cells.isEmpty() || cells.stream().noneMatch(c->tag(c,"START"))) fail("地图缺少START出生点");
         Set<Long> cellIds=new HashSet<>();cells.forEach(c->cellIds.add(n(c,"id")));
-        for(var edge:all.get(ResourceKind.EDGE)) {
+        for(var edge:all.get(ResourceKind.EDGE))
             if(!cellIds.contains(n(edge,"from_cell_id")) || !cellIds.contains(n(edge,"to_cell_id"))) fail("地图边跨图或端点缺失");
-            if(!Set.of("NORMAL","GAP","RAILWAY","EVERFREE").contains(s(edge,"edge_type"))) fail("未支持地图边类型："+s(edge,"edge_type"));
-        }
         for(var character:characters) admission.effect(s(character,"skill_effect_id"));
         for(var item:all.get(ResourceKind.ITEM)) if(admission.admitted(ResourceKind.ITEM,item)) {
             if(s(item,"special_effect_id")!=null && !s(item,"special_effect_id").isBlank()) admission.effect(s(item,"special_effect_id"));
@@ -134,9 +169,14 @@ public class GameResourceCopies {
             if(n(item,"id")==1017)EngineItemRules.freezePotion(item);
             else if("CONSUMABLE".equals(s(item,"item_type")) && (!"TURN".equals(s(item,"attribute_duration_type")) || n(item,"attribute_duration_value")!=1))fail("首批消耗品持续语义未覆盖");
         }
-        for(var partner:all.get(ResourceKind.PARTNER)) if(admission.admitted(ResourceKind.PARTNER,partner)) {
+        for(var partner:all.get(ResourceKind.PARTNER)) if(admission.admitted(ResourceKind.PARTNER,partner,batch)) {
             long id=n(partner,"id");
             if(all.get(ResourceKind.PARTNER_ATTRIBUTE).stream().noneMatch(a->n(a,"partner_id")==id)) fail("伙伴缺少完整六维："+id);
+            String partnerCode=s(partner,"partner_code");
+            if(EnginePartnerPassives.EFFECTS.containsKey(partnerCode)) {
+                validateNewPartner(all,partnerCode,id);
+                continue;
+            }
             boolean sweetie="SWEETIE_BELLE".equals(s(partner,"partner_code"));
             for(var skill:all.get(ResourceKind.PARTNER_SKILL)) if(n(skill,"partner_id")==id && n(skill,"enabled")==1 && !(sweetie && Set.of(EngineSweetieRules.LEGACY,EngineSweetieRules.BOND).contains(s(skill,"effect_id")))) admission.effect(s(skill,"effect_id"));
             for(var skill:all.get(ResourceKind.PARTNER_SKILL))if(n(skill,"partner_id")==id && n(skill,"enabled")==1 && s(skill,"effect_config")!=null && !s(skill,"effect_config").isBlank())fail("准入伙伴存在未核定的技能参数，禁止忽略："+id);
@@ -168,16 +208,14 @@ public class GameResourceCopies {
         }
         for(var quest:all.get(ResourceKind.QUEST)) if(admission.admitted(ResourceKind.QUEST,quest)) {
             if(EngineStayQuestRules.supports(quest)) {
-                EngineStayQuestRules.verify(quest);long target=EngineStayQuestRules.target(cells);
-                if(!reachable(all).contains(target))fail("014市政厅从出生点不可达");
+                EngineStayQuestRules.verify(quest);EngineStayQuestRules.target(cells);
             }
             if(EngineAttributeQuestRules.supports(quest)) {
                 EngineAttributeQuestRules.verify(quest);
-                if(cells.stream().noneMatch(c->tag(c,"CANTERLOT_TRAIN_STATION") && reachable(all).contains(n(c,"id"))))fail("049缺少可达的中心城火车站，泛STATION不满足条件");
+                if(cells.stream().noneMatch(c->tag(c,"CANTERLOT_TRAIN_STATION")))fail("049缺少中心城火车站，泛STATION不满足条件");
             }
             if(EngineOrdinaryQuestRules.supports(quest)) {
                 EngineOrdinaryQuestRules.verify(quest);
-                if(!reachable(all).stream().anyMatch(id->all.get(ResourceKind.CELL).stream().anyMatch(c->n(c,"id")==id && tag(c,s(quest,"required_cell_tag")))))fail("任务地点从出生点不可达："+s(quest,"quest_code"));
             }
             if(s(quest,"reward_special_effect_id")!=null || s(quest,"on_accept_special_effect_id")!=null) fail("首批任务含尚未迁移的附加效果："+s(quest,"quest_code"));
             if(!Set.of("WORK","SUBMIT_ITEM","RECRUIT_PARTNER","SOCIAL_CHECK","FULL_SOCIAL_CHECK","PAY_RESOURCE",
@@ -188,7 +226,7 @@ public class GameResourceCopies {
                         || !"PUBLIC".equals(s(quest,"quest_pool_type")) || n(quest,"reward_prestige")!=3
                         || n(quest,"reward_coins")!=0 || n(quest,"reward_item_count")!=1)
                     fail("052核定规则不完整：须水晶集市购买累计5金币，奖励3声望及1道具");
-                validateCrystalMarket(all);
+                validateCrystalMarket(all,batch);
             } else if("SHOP_SPEND_COINS".equals(s(quest,"trigger_type")) || "RESOURCE_AMOUNT_SUM".equals(s(quest,"progress_mode")))fail("该累计消费任务尚未准入");
             String tag=s(quest,"required_cell_tag");
             if(tag!=null && cells.stream().noneMatch(c->tag(c,tag))) fail("任务地点标签在本局地图中不存在："+tag);
@@ -208,27 +246,13 @@ public class GameResourceCopies {
         if(cells.stream().filter(c->tag(c,"WEATHER_FACTORY")).noneMatch(c->all.get(ResourceKind.WORK).stream().anyMatch(w->n(w,"cell_id")==n(c,"id") || tag(c,s(w,"required_cell_tag")))))fail("天气工厂没有可执行的打工规则，050无法闭环");
     }
 
-    private void validateCrystalMarket(Map<ResourceKind,List<Map<String,Object>>> all) {
-        var cells=all.get(ResourceKind.CELL);var reachable=reachable(all);
-        if(cells.stream().noneMatch(c->tag(c,"SHOP") && tag(c,"CRYSTAL_MARKET") && reachable.contains(n(c,"id"))))
-            fail("052缺少同格SHOP、CRYSTAL_MARKET且从出生点可达的水晶集市");
+    private void validateCrystalMarket(Map<ResourceKind,List<Map<String,Object>>> all,String batch) {
+        var cells=all.get(ResourceKind.CELL);
+        if(cells.stream().noneMatch(c->tag(c,"SHOP") && tag(c,"CRYSTAL_MARKET")))
+            fail("052缺少同格SHOP、CRYSTAL_MARKET的水晶集市");
         long copies=all.get(ResourceKind.ITEM).stream().filter(i->admission.admitted(ResourceKind.ITEM,i)).mapToLong(i->n(i,"deck_copy_count")).sum();
-        long shelves=cells.stream().filter(c->tag(c,"SHOP")).count()*3;
-        if(copies<=shelves)fail("052缺少实际商品补位来源：准入道具实卡须多于开局货架容量");
-    }
-    private Set<Long> reachable(Map<ResourceKind,List<Map<String,Object>>> all) {
-        var cells=all.get(ResourceKind.CELL);var reachable=new HashSet<Long>();
-        cells.stream().filter(c->tag(c,"START")).forEach(c->reachable.add(n(c,"id")));
-        boolean changed;
-        do {
-            changed=false;
-            for(var edge:all.get(ResourceKind.EDGE))if(admission.admitted(ResourceKind.EDGE,edge) && n(edge,"passable")==1) {
-                long from=n(edge,"from_cell_id"),to=n(edge,"to_cell_id");
-                if(reachable.contains(from))changed|=reachable.add(to);
-                if(reachable.contains(to))changed|=reachable.add(from);
-            }
-        }while(changed);
-        return reachable;
+        // 公共货架只占用一套实卡；实际少抽由牌堆结算，不能因入口数量而扩卡或拒绝正常不足。
+        if(copies<1)fail("052缺少准入道具实卡配置");
     }
 
     private String code(ResourceKind kind,Map<String,Object> row) {

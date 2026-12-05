@@ -39,13 +39,15 @@ public class EngineBusinessChecks {
     }
     public Long revealPartners(long game,long player,CheckLogVO check) {
         int value=check.getFinalValue(),count=value<=4?1:value<=6?2:value<=8?3:4;
+        if(com.ariaplume.es.game.engine.resource.EnginePartnerPassives.active(store,game,player,"LYRA"))count++;
         var cards=decks.drawPartners(game,count);if(cards.isEmpty())return null;
         var session=store.one("SELECT * FROM game_session WHERE id=?",game);
         long offer=store.insert("INSERT INTO player_partner_offer(game_id,player_id,status,created_round,created_turn_seq) VALUES(?,?,'OPEN',?,?)",game,player,n(session,"current_round"),n(session,"current_turn_seq"));
         var choices=new ArrayList<Map<String,Object>>();
         for(int i=0;i<cards.size();i++) {
             var card=cards.get(i);long id=n(card,"id"),partner=n(card,"partner_id");store.admitted(game,ResourceKind.PARTNER,partner);
-            store.changed("UPDATE game_partner_card SET card_status='OFFER',offer_id=?,offer_slot_no=? WHERE id=? AND game_id=? AND card_status='DECK'",offer,i+1,id,game);
+            if(decks.unified(game))decks.lifecycle().transition(game,com.ariaplume.es.game.engine.resource.DeckKind.PARTNER,id,"PENDING","OFFER",Map.of("offer_id",offer,"offer_slot_no",i+1,"owner_player_id",player));
+            else store.changed("UPDATE game_partner_card SET card_status='OFFER',offer_id=?,offer_slot_no=? WHERE id=? AND game_id=? AND card_status='DECK'",offer,i+1,id,game);
             choices.add(Map.of("cardId",id,"partnerId",partner,"offerId",offer));
             facts.event(game,player,"PARTNER_OFFER_REVEALED","PARTNER_CARD",id,"PARTNER",partner,"SUCCESS","CARD_STATUS",null,Map.of("offerId",offer,"fromStatus","DECK","toStatus","OFFER"));
         }

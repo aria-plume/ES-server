@@ -328,6 +328,12 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
+    public List<MapCellVO> getMovableCells(Long gameId,Long playerId,String authorizationHeader,String actionType){
+        if(engine!=null){engineQueries.own(gameId,playerId,authorizationHeader);return engineQueries.movable(gameId,playerId,actionType);}
+        if(!"MOVE_ONE_STEP".equals(actionType))throw new BusinessException(ErrorCode.PARAM_INVALID);
+        return getMovableCells(gameId,playerId,authorizationHeader);
+    }
+    @Override
     public List<MapCellVO> getMovableCells(Long gameId, Long playerId, String authorizationHeader) {
         if(engine!=null){engineQueries.own(gameId,playerId,authorizationHeader);return engineQueries.movable(gameId,playerId);}
         Long currentUserId = currentUserProvider.getCurrentUserId(authorizationHeader);

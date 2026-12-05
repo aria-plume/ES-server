@@ -26,6 +26,11 @@ public class EngineQuests {
         var q=store.optional("SELECT * FROM player_quest WHERE game_id=? AND player_id=? AND quest_id=? AND status='IN_PROGRESS'",gameId,playerId,questId);
         if(q==null)throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"任务不在进行中");return q;
     }
+    public Map<String,Object> held(long game,long player,long instance) {
+        var q=store.optional("SELECT * FROM player_quest WHERE id=? AND game_id=? AND player_id=? AND status IN('IN_PROGRESS','READY_TO_SETTLE','READY_TO_SUBMIT')",instance,game,player);
+        if(q==null)throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"任务实例不属于当前玩家或已结束");
+        store.admitted(game,ResourceKind.QUEST,n(q,"quest_id"));goals(game,n(q,"quest_id"));return q;
+    }
     public Map<String,Object> goal(long gameId,long questId){
         var config=store.admitted(gameId,ResourceKind.QUEST,questId);
         if(EngineAttributeQuestRules.supports(config))throw goalError(questId,"多目标任务不能退化为MAIN单目标");
@@ -95,9 +100,12 @@ public class EngineQuests {
         return result;
     }
     public Map<String,Object> checkTarget(long game,long player,Map<String,Object> instance,String attribute) {
+        return checkTarget(game,player,instance,attribute,true);
+    }
+    public Map<String,Object> checkTarget(long game,long player,Map<String,Object> instance,String attribute,boolean lock) {
         var config=store.admitted(game,ResourceKind.QUEST,n(instance,"quest_id"));if(!EngineAttributeQuestRules.supports(config))return null;
         var all=goals(game,n(instance,"quest_id"));var goal=all.stream().filter(g->Objects.equals(attribute,s(g,"attribute_type"))).findFirst().orElseThrow(()->new BusinessException(ErrorCode.PARAM_INVALID,"属性不属于该任务目标"));
-        if(targetStates(n(instance,"id"),all,true).get(n(goal,"_copyId")))throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"该属性目标已成功，请选择尚未成功的属性");
+        if(targetStates(n(instance,"id"),all,lock).get(n(goal,"_copyId")))throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"该属性目标已成功，请选择尚未成功的属性");
         return goal;
     }
     public boolean pendingTargetValid(com.ariaplume.es.rule.check.entity.PendingGameCheck c) {
@@ -110,9 +118,10 @@ public class EngineQuests {
         var config=store.admitted(gameId,ResourceKind.QUEST,questId);var acceptingGoals=goals(gameId,questId);
         var player=store.player(gameId,playerId);var cell=store.config(gameId,ResourceKind.CELL,n(player,"current_cell_id"));
         if(!tag(cell,"CITY_HALL") && !tag(cell,"QUEST_BOARD") && !tag(cell,"START"))throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"当前位置不可接任务");
-        if(store.rows("SELECT id FROM player_quest WHERE game_id=? AND player_id=? AND status IN('IN_PROGRESS','READY_TO_SETTLE')",gameId,playerId).size()>=3)throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"任务栏已满");
+        if(store.rows("SELECT id FROM player_quest WHERE game_id=? AND player_id=? AND status IN('IN_PROGRESS','READY_TO_SETTLE','READY_TO_SUBMIT')",gameId,playerId).size()>=3)throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"任务栏已满");
         var offer=store.optional("SELECT * FROM player_quest_offer WHERE game_id=? AND player_id=0 AND quest_id=?",gameId,questId);
         if(offer==null)throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"公共任务板没有该任务");
+        if(!decks.unified(gameId) && !store.rows("SELECT id FROM player_quest WHERE game_id=? AND player_id=? AND quest_id=?",gameId,playerId,questId).isEmpty())throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"旧批次不允许重复接取同名任务");
         facts.resource(gameId,playerId,"SOCIAL",-1,"QUEST_ACCEPT",Map.of("questId",questId));
         var session=store.one("SELECT * FROM game_session WHERE id=?",gameId);
         long instance=store.insert("INSERT INTO player_quest(game_id,player_id,quest_id,progress,status,accepted_round,accepted_turn_seq) VALUES(?,?,?,0,'IN_PROGRESS',?,?)",gameId,playerId,questId,n(session,"current_round"),n(session,"current_turn_seq"));
@@ -121,7 +130,8 @@ public class EngineQuests {
         store.changed("INSERT INTO game_quest_runtime(player_quest_id,game_id,accepted_personal_turn,accepted_phase,accepted_event_id,remaining_turns) VALUES(?,?,?,?,?,?)",
                 instance,gameId,turn,s(store.state(gameId),"phase"),watermark,n(config,"required_max_turns_after_accept")>0?n(config,"required_max_turns_after_accept"):null);
         if(EngineStayQuestRules.supports(config))stays.accepted(gameId,playerId,instance,n(acceptingGoals.get(0),"target_cell_id"));
-        store.changed("UPDATE game_quest_deck SET status='HELD' WHERE game_id=? AND quest_id=? AND status='OFFER'",gameId,questId);
+        if(decks.unified(gameId))decks.lifecycle().transition(gameId,DeckKind.QUEST,n(store.one("SELECT id FROM game_quest_deck WHERE game_id=? AND quest_id=?",gameId,questId),"id"),"OFFER","HELD",Map.of("player_quest_id",instance,"owner_player_id",playerId));
+        else store.changed("UPDATE game_quest_deck SET status='HELD' WHERE game_id=? AND quest_id=? AND status='OFFER'",gameId,questId);
         store.changed("DELETE FROM player_quest_offer WHERE id=? AND game_id=?",n(offer,"id"),gameId);
         GameOperationEventScope.current().markQuestAccepted(instance);
         facts.event(gameId,playerId,"QUEST_ACCEPTED","PLAYER_QUEST",instance,"QUEST",questId,"SUCCESS","QUEST_STATUS",null,Map.of("questCode",s(config,"quest_code"),"source","MANUAL"));
@@ -140,7 +150,7 @@ public class EngineQuests {
         long gameId=event.getGameId(),playerId=event.getPlayerId();store.state(gameId);
         var updates=new ArrayList<QuestUpdateVO>();var logs=new ArrayList<String>();
         if(!"RUNNING".equals(s(store.one("SELECT status FROM game_session WHERE id=?",gameId),"status")))return result(gameId,playerId,updates,logs);
-        if(Set.of("QUEST_COMPLETED","QUEST_ACCEPTED","QUEST_ABANDONED","QUEST_TERMINATED").contains(event.getEventType()))return result(gameId,playerId,updates,logs);
+        if(Set.of("QUEST_COMPLETED","QUEST_ACCEPTED","QUEST_TARGETS_ACHIEVED","QUEST_ABANDONED","QUEST_TERMINATED").contains(event.getEventType()))return result(gameId,playerId,updates,logs);
         var metadata=object(event.getMetadata());
         for(var instance:store.rows("SELECT * FROM player_quest WHERE game_id=? AND player_id=? AND status='IN_PROGRESS' ORDER BY id",gameId,playerId)) {
             long instanceId=n(instance,"id"),questId=n(instance,"quest_id");
@@ -193,7 +203,7 @@ public class EngineQuests {
                 if(store.jdbc().update("UPDATE player_quest_objective_progress SET completed_count=1,internal_count=1 WHERE player_quest_id=? AND objective_id=? AND completed_count=0 AND internal_count=0",instanceId,objectiveId)!=1)continue;
                 progress=(int)targetStates(instanceId,allGoals,true).values().stream().filter(Boolean::booleanValue).count();complete=progress==allGoals.size();
             }else {progress=(int)Math.min(n(goal,"target_count"),n(instance,"progress")+(long)increment);complete=progress>=n(goal,"target_count");}
-            store.changed("UPDATE player_quest SET progress=?,status=?,completed_at=? WHERE id=? AND status='IN_PROGRESS'",progress,complete?"COMPLETED":"IN_PROGRESS",complete?java.time.LocalDateTime.now():null,instanceId);
+            store.changed("UPDATE player_quest SET progress=?,status=?,completed_at=NULL WHERE id=? AND status='IN_PROGRESS'",progress,complete?"READY_TO_SUBMIT":"IN_PROGRESS",instanceId);
             if(!distinct) {
                 store.jdbc().update("INSERT IGNORE INTO player_quest_objective_progress(player_quest_id,objective_id,completed_count,internal_count) VALUES(?,?,0,0)",instanceId,objectiveId);
                 store.changed("UPDATE player_quest_objective_progress SET internal_count=?,completed_count=? WHERE player_quest_id=? AND objective_id=?",progress,complete?1:0,instanceId,objectiveId);
@@ -206,13 +216,14 @@ public class EngineQuests {
                     margin=Math.max(0,(int)n(metadata,"finalValue")-base);
                     if(config.get("reward_margin_cap")!=null)margin=Math.min(margin,Math.max(0,(int)n(config,"reward_margin_cap")));
                 }
-                var frozen=Map.<String,Object>of("playerQuestId",instanceId,"questId",questId,"questCode",s(config,"quest_code"),"coins",n(config,"reward_coins")+margin*n(config,"reward_coin_per_margin"),"prestige",n(config,"reward_prestige")+margin*n(config,"reward_prestige_per_margin"),"itemCount",n(config,"reward_item_count"),"partnerCoins",hasActivePartner(gameId,playerId,"BIG_MAC")?2:0);
+                var frozen=new LinkedHashMap<String,Object>(Map.<String,Object>of("playerQuestId",instanceId,"questId",questId,"questCode",s(config,"quest_code"),"coins",n(config,"reward_coins")+margin*n(config,"reward_coin_per_margin"),"prestige",n(config,"reward_prestige")+margin*n(config,"reward_prestige_per_margin"),"itemCount",n(config,"reward_item_count"),"partnerCoins",hasActivePartner(gameId,playerId,"BIG_MAC")?2:0));
+                long turn=n(store.clock(gameId,playerId),"personal_turn_no");String phase=s(store.state(gameId),"phase");
+                frozen.put("submissionProtocolVersion",1);frozen.put("achievedPersonalTurn",turn);frozen.put("achievedPhase",phase);
+                frozen.put("earliestSubmitPersonalTurn",turn+("END".equals(phase)?1:0));frozen.put("evidenceEventId",event.getId());
+                frozen.put("margin",margin);frozen.put("lockedObjectiveKeys",allGoals.stream().map(g->s(g,"objective_key")).toList());
                 store.changed("UPDATE game_quest_runtime SET settlement_json=? WHERE player_quest_id=? AND game_id=?",json(frozen),instanceId,gameId);
-                if("END".equals(s(goal,"settlement_phase"))) {
-                    store.changed("UPDATE player_quest SET status='READY_TO_SETTLE',completed_at=NULL WHERE id=? AND status='COMPLETED'",instanceId);
-                    long turn=n(store.clock(gameId,playerId),"personal_turn_no");
-                    store.insert("INSERT INTO game_runtime_effect(game_id,player_id,source_code,source_key,phase,priority,payload_json,starts_personal_turn,expires_personal_turn,status) VALUES(?,?,'QUEST_FIXED_REWARD',?,'END',100,?,?,?,'ACTIVE')",gameId,playerId,"QUEST_REWARD:"+instanceId,json(Map.of("frozenQuestReward",frozen)),turn,turn);
-                } else {settleFrozen(gameId,playerId,frozen);logs.add("完成任务「"+s(config,"quest_name")+"」");}
+                facts.event(gameId,playerId,"QUEST_TARGETS_ACHIEVED","PLAYER_QUEST",instanceId,"QUEST",questId,"READY_TO_SUBMIT","QUEST_STATUS",null,Map.of("evidenceEventId",event.getId(),"earliestSubmitPersonalTurn",n(frozen,"earliestSubmitPersonalTurn")));
+                logs.add("任务「"+s(config,"quest_name")+"」目标已锁定，等待主动提交，尚未发奖。");
             }
             updates.add(snapshot(gameId,playerId,instanceId));
             }
@@ -252,39 +263,97 @@ public class EngineQuests {
         for(Object field:(List<?>)goal.get("required_identity_fields"))if(!(data.get(field) instanceof Number id) || id.longValue()<=0)return false;
         if(n(data,"playerQuestId")!=n(instance,"id"))return false;
         if("CHECK_RESOLVED".equals(event.getEventType()))return !store.rows("SELECT id FROM pending_game_check WHERE id=? AND game_id=? AND player_id=? AND player_quest_id=? AND quest_id=? AND status='COMPLETED' AND success=1",n(data,"checkId"),event.getGameId(),event.getPlayerId(),n(instance,"id"),n(instance,"quest_id")).isEmpty();
-        return Objects.equals(s(goal,"item_category"),s(data,"itemCategory")) && !store.rows("SELECT p.id FROM player_item p JOIN game_item_card c ON c.id=p.item_card_id AND c.game_id=p.game_id AND c.player_item_id=p.id AND c.owner_player_id=p.player_id AND c.item_id=p.item_id WHERE p.id=? AND p.item_card_id=? AND p.game_id=? AND p.player_id=? AND p.item_id=? AND p.location='DISCARD' AND c.card_status='DISCARD'",n(data,"playerItemId"),n(data,"gameItemCardId"),event.getGameId(),event.getPlayerId(),event.getObjectId()).isEmpty();
+        // 循环后的实卡可以已有新主人；提交事实应核对未改写的历史实例，而非当前实卡占用。
+        String ownership=decks.unified(event.getGameId())?"":" AND c.player_item_id=p.id AND c.owner_player_id=p.player_id AND c.card_status='DISCARD'";
+        return Objects.equals(s(goal,"item_category"),s(data,"itemCategory")) && !store.rows("SELECT p.id FROM player_item p JOIN game_item_card c ON c.id=p.item_card_id AND c.game_id=p.game_id AND c.item_id=p.item_id WHERE p.id=? AND p.item_card_id=? AND p.game_id=? AND p.player_id=? AND p.item_id=? AND p.location='DISCARD'"+ownership,n(data,"playerItemId"),n(data,"gameItemCardId"),event.getGameId(),event.getPlayerId(),event.getObjectId()).isEmpty();
     }
     private List<String> eventTags(Map<String,Object> metadata){return Arrays.stream(Objects.toString(metadata.get("cellTags"),"").split(",")).map(String::trim).toList();}
     public void settleFrozen(long gameId,long playerId,Map<String,Object> frozen) {
+        // 旧END效果只迁移未领奖快照，绝不在自动阶段兑现或重发历史奖励。
+        long instance=n(frozen,"playerQuestId");
+        var q=store.one("SELECT * FROM player_quest WHERE id=? AND game_id=? AND player_id=?",instance,gameId,playerId);
+        if("READY_TO_SETTLE".equals(s(q,"status"))) {
+            var converted=submissionSnapshot(gameId,playerId,q);
+            store.changed("UPDATE game_quest_runtime SET settlement_json=? WHERE player_quest_id=? AND game_id=?",json(converted),instance,gameId);
+            store.changed("UPDATE player_quest SET status='READY_TO_SUBMIT',completed_at=NULL WHERE id=? AND status='READY_TO_SETTLE'",instance);
+            var affected=new com.ariaplume.es.game.entity.GamePlayer();affected.setId(playerId);affected.setUserId(n(store.player(gameId,playerId),"user_id"));
+            GameOperationEventScope.current().collect(affected,result(gameId,playerId,List.of(snapshot(gameId,playerId,instance)),List.of("旧待领奖任务已转为主动提交，不自动发奖。")));
+        }
+    }
+    public QuestSettlementVO submitQuest(long gameId,long playerId,long instance) {
+        var q=held(gameId,playerId,instance);String reason=submissionReason(gameId,playerId,q);
+        if(reason!=null)throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"不能提交任务："+com.ariaplume.es.common.localization.ChineseTextMapper.questSubmissionReasonText(reason));
+        var frozen=submissionSnapshot(gameId,playerId,q);
+        store.changed("UPDATE player_quest SET status='COMPLETED',completed_at=CURRENT_TIMESTAMP WHERE id=? AND game_id=? AND player_id=? AND status=?",instance,gameId,playerId,s(q,"status"));
+        payout(gameId,playerId,frozen);
+        var actual=object(store.one("SELECT settlement_json FROM game_quest_runtime WHERE player_quest_id=?",instance).get("settlement_json"));
+        var p=store.player(gameId,playerId);
+        return new QuestSettlementVO(instance,n(q,"quest_id"),(int)(n(actual,"coins")+n(actual,"partnerCoins")),(int)n(actual,"prestige"),(int)n(actual,"partnerCoins"),(int)n(p,"coins"),(int)n(p,"prestige"),(int)n(actual,"pendingItemRewardCount"));
+    }
+    private void payout(long gameId,long playerId,Map<String,Object> frozen) {
         long instance=n(frozen,"playerQuestId"),questId=n(frozen,"questId");
-        var state=store.one("SELECT * FROM player_quest WHERE id=? AND game_id=? AND player_id=?",instance,gameId,playerId);
-        boolean delayed="READY_TO_SETTLE".equals(s(state,"status"));
-        if(delayed)store.changed("UPDATE player_quest SET status='COMPLETED',completed_at=CURRENT_TIMESTAMP WHERE id=? AND status='READY_TO_SETTLE'",instance);
-        else if(!"COMPLETED".equals(s(state,"status")))throw new IllegalStateException("任务达成快照状态不符");
         // 同局任务牌只可从 HELD 进入一次弃牌；重复结算在资源写入之前失败。
-        discard(gameId,questId,"COMPLETED");
+        discard(gameId,questId,instance,playerId,"COMPLETED");
         var source=Map.<String,Object>of("playerQuestId",instance,"questId",questId,"questCode",s(frozen,"questCode"));
         facts.resource(gameId,playerId,"COINS",(int)n(frozen,"coins"),"QUEST_REWARD",source);
         facts.resource(gameId,playerId,"PRESTIGE",(int)n(frozen,"prestige"),"QUEST_REWARD",source);
         facts.resource(gameId,playerId,"COINS",(int)n(frozen,"partnerCoins"),"BIG_MAC_QUEST_COMPLETE",source);
         int pendingRewards=0;
         for(int i=0;i<n(frozen,"itemCount");i++)if(rewards.itemChoice(gameId,playerId,1,"QUEST_REWARD",instance)>0)pendingRewards++;
+        if(!decks.unified(gameId) && n(frozen,"itemCount")>0) {
+            // 旧牌堆保留原抽取规则，但主动提交也必须明确报告应抽、实抽与零张结果。
+            int requested=(int)n(frozen,"itemCount");boolean shortage=pendingRewards<requested;
+            GameOperationEventScope.current().collectDeckDraw(playerId,new com.ariaplume.es.game.vo.DeckDrawResultVO(
+                    GameOperationEventScope.current().operationId()+":QUEST:"+instance,"ITEM","QUEST_REWARD",requested,pendingRewards,shortage,
+                    shortage?"DECK_INSUFFICIENT":null,shortage?"任务奖励道具牌不足：应抽"+requested+"张，实抽"+pendingRewards+"张，不补发。":"任务奖励候选已生成。"));
+        }
         var actual=new LinkedHashMap<String,Object>(frozen);actual.put("pendingItemRewardCount",pendingRewards);
         store.changed("UPDATE game_quest_runtime SET settlement_json=? WHERE player_quest_id=? AND game_id=?",json(actual),instance,gameId);
         facts.event(gameId,playerId,"QUEST_COMPLETED","PLAYER_QUEST",instance,"QUEST",questId,"SUCCESS","QUEST_STATUS",null,source);
         var affected=new com.ariaplume.es.game.entity.GamePlayer();affected.setId(playerId);affected.setUserId(n(store.player(gameId,playerId),"user_id"));
-        if(delayed)GameOperationEventScope.current().collect(affected,result(gameId,playerId,List.of(snapshot(gameId,playerId,instance)),List.of("任务奖励已结算。")));
+        GameOperationEventScope.current().collect(affected,result(gameId,playerId,List.of(snapshot(gameId,playerId,instance)),List.of("任务提交成功，冻结奖励已结算。")));
+    }
+    private boolean ready(Map<String,Object> q){return Set.of("READY_TO_SUBMIT","READY_TO_SETTLE").contains(s(q,"status"));}
+    public Map<String,Object> submissionSnapshot(long game,long player,Map<String,Object> q) {
+        var r=store.one("SELECT settlement_json FROM game_quest_runtime WHERE game_id=? AND player_quest_id=?",game,n(q,"id"));
+        if(r.get("settlement_json")==null)throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING,"任务缺少达成奖励快照");
+        var f=new LinkedHashMap<>(object(r.get("settlement_json")));
+        for(String key:List.of("playerQuestId","questId","coins","prestige","itemCount","partnerCoins"))if(!(f.get(key) instanceof Number value) || value.longValue()<0)throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING,"任务奖励快照损坏："+key);
+        if(n(f,"playerQuestId")!=n(q,"id") || n(f,"questId")!=n(q,"quest_id") || !(f.get("questCode") instanceof String code) || code.isBlank())throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING,"任务奖励快照归属或配置身份错误");
+        if("READY_TO_SETTLE".equals(s(q,"status")) && !f.containsKey("submissionProtocolVersion")) {
+            // 从历史消费事实恢复达成回合；不依据当前地点、伙伴或公共模板重算奖励。
+            var proof=store.optional("SELECT e.* FROM quest_event_consumption c JOIN game_event_log e ON e.id=c.event_id WHERE c.player_quest_id=? AND e.game_id=? AND e.player_id=? ORDER BY e.id DESC LIMIT 1",n(q,"id"),game,player);
+            if(proof==null)throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING,"旧待领奖任务缺少达成事件，需人工核验");
+            var meta=object(proof.get("metadata"));if(!(meta.get("personalTurnNo") instanceof Number))throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING,"旧达成事件缺少个人回合依据");
+            long turn=n(meta,"personalTurnNo");boolean end=Set.of("TURN_ENDED","TURN_COMPLETED").contains(s(proof,"event_type"));
+            f.put("submissionProtocolVersion",1);f.put("achievedPersonalTurn",turn);f.put("achievedPhase",end?"END":"MIDDLE");f.put("earliestSubmitPersonalTurn",turn+(end?1:0));f.put("evidenceEventId",n(proof,"id"));
+        }
+        if(n(f,"submissionProtocolVersion")!=1 || !(f.get("achievedPersonalTurn") instanceof Number) || !(f.get("earliestSubmitPersonalTurn") instanceof Number) || n(f,"earliestSubmitPersonalTurn")<n(f,"achievedPersonalTurn") || n(f,"evidenceEventId")<=0)throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING,"任务缺少完整主动提交依据");
+        return f;
+    }
+    public String submissionReason(long game,long player,Map<String,Object> q) {
+        if(!ready(q))return "IN_PROGRESS".equals(s(q,"status"))?"TARGETS_NOT_ACHIEVED":"QUEST_FINALIZED";
+        var f=submissionSnapshot(game,player,q);var engine=store.state(game);var session=store.one("SELECT status FROM game_session WHERE id=?",game);
+        if(!"RUNNING".equals(s(session,"status")))return "GAME_NOT_RUNNING";
+        if(n(engine,"current_player_id")!=player)return "NOT_OWN_TURN";
+        if(s(engine,"paused_reason")!=null)return "GAME_PAUSED";
+        if(!"MIDDLE".equals(s(engine,"phase")))return "NOT_MIDDLE_PHASE";
+        if(n(store.clock(game,player),"personal_turn_no")<n(f,"earliestSubmitPersonalTurn"))return "PERSONAL_TURN_NOT_REACHED";
+        if(!store.rows("SELECT id FROM pending_game_check WHERE game_id=? AND player_id=? AND status='WAITING_ROLL'",game,player).isEmpty())return "CHECK_ROLL_PENDING";
+        if(rewards.head(game)!=null)return "PENDING_REWARD_BLOCKED";
+        return null;
     }
     public boolean hasActivePartner(long gameId,long playerId,String code) {
         return store.rows("SELECT partner_id FROM player_partner WHERE game_id=? AND player_id=? AND status='ACTIVE'",gameId,playerId).stream()
                 .anyMatch(p->code.equals(s(store.admitted(gameId,ResourceKind.PARTNER,n(p,"partner_id")),"partner_code")));
     }
     public void terminate(long gameId,long playerId,long questId,boolean voluntary,String reason) {
-        var instance=active(gameId,playerId,questId);
+        var instance=voluntary?store.optional("SELECT * FROM player_quest WHERE game_id=? AND player_id=? AND quest_id=? AND status IN('IN_PROGRESS','READY_TO_SETTLE','READY_TO_SUBMIT')",gameId,playerId,questId):active(gameId,playerId,questId);
+        if(instance==null)throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"任务已经结束");
         if(voluntary)facts.resource(gameId,playerId,"PRESTIGE",-1,"QUEST_ABANDON",Map.of("playerQuestId",n(instance,"id")));
-        store.changed("UPDATE player_quest SET status='FAILED',completed_at=CURRENT_TIMESTAMP WHERE id=? AND status='IN_PROGRESS'",n(instance,"id"));
+        store.changed("UPDATE player_quest SET status='FAILED',completed_at=CURRENT_TIMESTAMP WHERE id=? AND status=?",n(instance,"id"),s(instance,"status"));
         store.changed("UPDATE game_quest_runtime SET terminal_reason=? WHERE player_quest_id=?",reason,n(instance,"id"));
-        discard(gameId,questId,voluntary?"ABANDONED":"TERMINATED");
+        discard(gameId,questId,n(instance,"id"),playerId,voluntary?"ABANDONED":"TERMINATED");
         facts.event(gameId,playerId,voluntary?"QUEST_ABANDONED":"QUEST_TERMINATED","PLAYER_QUEST",n(instance,"id"),"QUEST",questId,"SUCCESS","QUEST_STATUS",null,Map.of("reason",reason));
     }
     public void onPersonalTurnStart(long gameId,long playerId) {
@@ -296,7 +365,8 @@ public class EngineQuests {
             if(remaining==0)terminate(gameId,playerId,n(runtime,"quest_id"),false,"TIME_LIMIT_EXPIRED");
         }
     }
-    private void discard(long gameId,long questId,String reason) {
+    private void discard(long gameId,long questId,long instance,long player,String reason) {
+        if(decks.unified(gameId)){decks.lifecycle().discard(gameId,DeckKind.QUEST,n(store.one("SELECT id FROM game_quest_deck WHERE game_id=? AND quest_id=?",gameId,questId),"id"),"HELD",player,reason,Map.of("playerQuestId",instance));return;}
         store.changed("UPDATE game_quest_deck SET status='DISCARD' WHERE game_id=? AND quest_id=? AND status IN('HELD','OFFER')",gameId,questId);
         store.jdbc().update("INSERT IGNORE INTO game_quest_discard(game_id,quest_id,reason) VALUES(?,?,?)",gameId,questId,reason);
     }
@@ -307,11 +377,11 @@ public class EngineQuests {
         var states=distinct?targetStates(instanceId,allGoals,false):Map.<Long,Boolean>of();
         int actualProgress=distinct?(int)states.values().stream().filter(Boolean::booleanValue).count():(int)n(instance,"progress");
         var runtime=store.one("SELECT settlement_json FROM game_quest_runtime WHERE player_quest_id=? AND game_id=?",instanceId,gameId);
-        boolean complete="COMPLETED".equals(s(instance,"status"));
+        boolean complete="COMPLETED".equals(s(instance,"status"));boolean locked=ready(instance);
         if(complete && distinct && actualProgress!=allGoals.size())throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING,"完成任务缺少三项真实成功目标");
-        var settled=runtime.get("settlement_json")==null?Map.<String,Object>of():object(runtime.get("settlement_json"));
+        var settled=locked?submissionSnapshot(gameId,playerId,instance):runtime.get("settlement_json")==null?Map.<String,Object>of():object(runtime.get("settlement_json"));
         if(complete && settled.isEmpty())throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING,"任务缺少最终奖励事实快照");
-        var update=new QuestUpdateVO(instanceId,n(config,"id"),s(config,"quest_name"),actualProgress,(int)n(config,"target_count"),s(instance,"status"),
+        var update=new QuestUpdateVO(instanceId,n(config,"id"),s(config,"quest_name"),actualProgress,(int)n(config,"target_count"),locked?"READY_TO_SUBMIT":s(instance,"status"),
                 complete?(int)(n(settled,"coins")+n(settled,"partnerCoins")):0,complete?(int)n(settled,"prestige"):0,complete?(int)n(settled,"pendingItemRewardCount"):0,List.of());
         var cell=store.config(gameId,ResourceKind.CELL,n(store.player(gameId,playerId),"current_cell_id"));
         var conditions=new ArrayList<QuestConditionVO>();
@@ -333,6 +403,11 @@ public class EngineQuests {
         }
         update.applyPresentation(new QuestObjectivePresentation(objectiveViews,conditions,"SUPPORTED",List.of()));
         if(distinct)update.setCheckAttributes(attributeChoices(gameId,playerId,instance,allGoals,states));
+        boolean protocol=locked || n(settled,"submissionProtocolVersion")==1;
+        String reason=submissionReason(gameId,playerId,instance);
+        update.setSubmission(new QuestSubmissionVO(1,protocol,protocol?n(settled,"achievedPersonalTurn"):null,protocol?n(settled,"earliestSubmitPersonalTurn"):null,reason==null,reason,
+                protocol?new QuestSubmissionVO.RewardPreview((int)n(settled,"coins"),(int)n(settled,"prestige"),(int)n(settled,"partnerCoins"),(int)n(settled,"itemCount")):null,
+                complete?new QuestSubmissionVO.RewardPaid((int)(n(settled,"coins")+n(settled,"partnerCoins")),(int)n(settled,"prestige"),(int)n(settled,"partnerCoins"),(int)n(settled,"pendingItemRewardCount")):null));
         return update;
     }
     private List<QuestCheckAttributeVO> attributeChoices(long game,long player,Map<String,Object> instance,List<Map<String,Object>> goals,Map<Long,Boolean> states) {

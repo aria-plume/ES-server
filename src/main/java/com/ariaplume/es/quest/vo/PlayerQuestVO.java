@@ -7,6 +7,10 @@ import java.util.List;
 
 public class PlayerQuestVO {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private QuestSubmissionVO submission;
+    public QuestSubmissionVO getSubmission(){return submission;}
+    public void setSubmission(QuestSubmissionVO value){submission=value;}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private QuestStayStateVO stayState;
     public QuestStayStateVO getStayState(){return stayState;}
     public void setStayState(QuestStayStateVO value){stayState=value;}

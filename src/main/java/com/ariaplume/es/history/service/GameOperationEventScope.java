@@ -25,6 +25,18 @@ public final class GameOperationEventScope implements AutoCloseable {
     private java.util.Set<Long> excludedQuestsDuringDispatch = java.util.Set.of();
     private final List<QuestUpdateVO> questUpdates = new ArrayList<>();
     private final List<String> logs = new ArrayList<>();
+    private final List<DeckDraw> deckDraws = new ArrayList<>();
+    private record CreatedReward(long playerId,long rewardId) { }
+    private final List<CreatedReward> createdRewards = new ArrayList<>();
+    public void recordCreatedReward(long playerId,long rewardId){createdRewards.add(new CreatedReward(playerId,rewardId));}
+    public List<Long> createdRewardIds(long playerId){return createdRewards.stream().filter(r->r.playerId()==playerId).map(CreatedReward::rewardId).toList();}
+    private Long publicFlowPlayer;
+    private String publicFlowId;
+    public void bindPublicFlow(long playerId,String flowId){publicFlowPlayer=playerId;publicFlowId=flowId;}
+    public String publicFlowId(long playerId){return Objects.equals(publicFlowPlayer,playerId)?publicFlowId:null;}
+    private record DeckDraw(long playerId,com.ariaplume.es.game.vo.DeckDrawResultVO result) { }
+    public void collectDeckDraw(long playerId,com.ariaplume.es.game.vo.DeckDrawResultVO result){deckDraws.add(new DeckDraw(playerId,result));}
+    public List<com.ariaplume.es.game.vo.DeckDrawResultVO> deckDraws(long playerId){return deckDraws.stream().filter(d->d.playerId()==playerId).map(DeckDraw::result).toList();}
 
     private GameOperationEventScope(Long gameId, String operationId, String actionType,
                                      String origin, Long actorUserId) {
@@ -114,6 +126,7 @@ public final class GameOperationEventScope implements AutoCloseable {
     @Override
     public void close() {
         deferredEvents.clear();
+        deckDraws.clear();
         excludedQuestsDuringDispatch = java.util.Set.of();
         if (previous == null) CURRENT.remove(); else CURRENT.set(previous);
     }

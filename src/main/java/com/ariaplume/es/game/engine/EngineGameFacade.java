@@ -12,6 +12,8 @@ import com.ariaplume.es.game.idempotency.GameRequestIdempotencyService;
 import com.ariaplume.es.game.mapper.GameSessionMapper;
 import com.ariaplume.es.game.vo.*;
 import com.ariaplume.es.history.service.GameOperationEventScope;
+import com.ariaplume.es.partner.vo.PartnerDismissalResultVO;
+import com.ariaplume.es.partner.vo.PartnerRecruitPaymentVO;
 import com.ariaplume.es.quest.event.QuestRewardItemEventService;
 import com.ariaplume.es.rule.check.mapper.PendingGameCheckMapper;
 import com.ariaplume.es.rule.check.vo.PendingCheckVO;
@@ -41,6 +43,9 @@ public class EngineGameFacade {
     private final EngineActionViews actionViews;
     private final com.ariaplume.es.game.engine.connection.EngineConnections connections;
     private final com.ariaplume.es.game.engine.check.EngineRerolls rerolls;
+    @org.springframework.beans.factory.annotation.Autowired private com.ariaplume.es.game.engine.check.EngineServerDice serverDice;
+    @org.springframework.beans.factory.annotation.Autowired private com.ariaplume.es.game.engine.check.EnginePendingVersions pendingVersions;
+    @org.springframework.beans.factory.annotation.Autowired private com.ariaplume.es.game.publicoperation.GamePublicOperations publicOperations;
 
     public EngineGameFacade(EngineStore store,EngineQueries queries,GameSessionMapper sessions,GameRequestIdempotencyService dedup,
                             EngineAdmission admission,EngineMovementActions movement,EngineItemActions items,EngineQuestActions questActions,
@@ -65,30 +70,59 @@ public class EngineGameFacade {
         if(!Objects.equals(request.getStateVersion(),n(session,"state_version")))throw new BusinessException(ErrorCode.GAME_STATE_VERSION_EXPIRED);
         String action=request.getActionType();admission.action(action,state);
         var payload=request.getPayload()==null?Map.<String,Object>of():request.getPayload();var head=rewards.head(gameId);
+        boolean serverProtocol=payload.containsKey("diceProtocol");
+        if(serverProtocol && (!EngineAdmission.serverDice(state) || !Set.of("WORK","DRAW_PARTNER_OFFER","QUEST_SOCIAL_CHECK","QUEST_FULL_SOCIAL_CHECK","MOVE_ONE_STEP").contains(action)
+                || !com.ariaplume.es.game.engine.check.EngineServerDice.PROTOCOL.equals(payload.get("diceProtocol"))))throw new BusinessException(ErrorCode.CHECK_PROTOCOL_MISMATCH);
+        if("SUBMIT_QUEST".equals(action) && (!payload.keySet().equals(Set.of("playerQuestId")) || !(payload.get("playerQuestId") instanceof Integer || payload.get("playerQuestId") instanceof Long) || number(payload,"playerQuestId")<=0))throw new BusinessException(ErrorCode.PARAM_INVALID,"提交任务仅接收正整数playerQuestId");
+        if(Set.of("MOVE_ONE_STEP","USE_RAILWAY").contains(action) && (!(serverProtocol?Set.of("targetCellId","diceProtocol"):Set.of("targetCellId")).equals(payload.keySet()) || !(payload.get("targetCellId") instanceof Integer || payload.get("targetCellId") instanceof Long) || ((Number)payload.get("targetCellId")).longValue()<=0))throw new BusinessException(ErrorCode.PARAM_INVALID,"移动只接收正整数targetCellId及已声明投骰协议，不接收路径、骰点、属性或费用");
         if(EngineAdmission.activeDice(state) && Set.of("WORK","DRAW_PARTNER_OFFER","QUEST_SOCIAL_CHECK","QUEST_FULL_SOCIAL_CHECK").contains(action)) {
-            Set<String> keys=switch(action){case "WORK"->Set.of("attributeType");case "DRAW_PARTNER_OFFER"->Set.of();default->Set.of("questId","attributeType");};
+            Set<String> keys=switch(action){case "WORK"->Set.of("attributeType");case "DRAW_PARTNER_OFFER"->Set.of();default->EngineAdmission.deckLifecycle(state)?Set.of("questId","attributeType","playerQuestId"):Set.of("questId","attributeType");};
+            keys=new HashSet<>(keys);if(serverProtocol)keys.add("diceProtocol");
             if(!keys.containsAll(payload.keySet()))throw new BusinessException(ErrorCode.PARAM_INVALID,"判定准备只接收业务选择，不接收中间骰点、历史结果或奖励");
         }
         boolean resolve=Set.of("RESOLVE_TURN_START_EFFECT","RECRUIT_PARTNER","RECRUIT_PARTNER_FROM_OFFER").contains(action);
-        if(head!=null) {
+        boolean dismiss=EngineAdmission.DISMISS_PARTNER.equals(action);
+        boolean waitingRoll=pending.countActiveByGameAndPlayer(gameId,playerId)>0;
+        if(dismiss) {
+            if(!payload.keySet().equals(Set.of("playerPartnerId")))
+                throw new BusinessException(ErrorCode.PARAM_INVALID,"遣散仅接收正整数playerPartnerId");
+            EngineRewards.positive(payload,"playerPartnerId");
+            var block=rewards.dismissalTiming(state,head,playerId,true,waitingRoll);
+            if(block!=null)throw block.exception();
+        } else if(head!=null) {
             if(n(head,"player_id")!=playerId)throw new BusinessException(ErrorCode.GAME_PHASE_BLOCKED,"等待其他玩家处理队首");
             if(!resolve && !EngineRewards.ORGANIZE_ACTIONS.contains(action))throw new BusinessException(ErrorCode.GAME_PHASE_BLOCKED,"请先执行队首待办或合法整理");
             if(!resolve && n(state,"current_player_id")!=playerId)throw new BusinessException(ErrorCode.GAME_PHASE_BLOCKED,"非自己的回合不能整理道具");
             if(Set.of("RECRUIT_PARTNER","RECRUIT_PARTNER_FROM_OFFER").contains(action) && !"PARTNER".equals(s(head,"kind")))throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"队首不是伙伴候选");
         } else if(n(state,"current_player_id")!=playerId || !"MIDDLE".equals(s(state,"phase")) || s(state,"paused_reason")!=null)throw new BusinessException(ErrorCode.GAME_PHASE_BLOCKED);
-        if(pending.countActiveByGameAndPlayer(gameId,playerId)>0)throw new BusinessException(ErrorCode.CHECK_ROLL_PENDING);
+        boolean pendingSkill=waitingRoll && "USE_CHARACTER_SKILL".equals(action) && com.ariaplume.es.game.engine.check.EngineServerDice.enabled(pending.selectActiveByGameAndPlayer(gameId,playerId));
+        if(waitingRoll && !pendingSkill)throw new BusinessException(ErrorCode.CHECK_ROLL_PENDING);
+        if(EngineAdmission.deckLifecycle(state) && payload.containsKey("playerQuestId") && !"SUBMIT_QUEST".equals(action)){
+            if(!Set.of("ABANDON_QUEST","SUBMIT_QUEST_ITEM","PAY_QUEST_RESOURCE","QUEST_SOCIAL_CHECK","QUEST_FULL_SOCIAL_CHECK").contains(action)
+                    || ("ABANDON_QUEST".equals(action)?n(quests.held(gameId,playerId,number(payload,"playerQuestId")),"quest_id")!=number(payload,"questId"):number(payload,"playerQuestId")!=n(quests.active(gameId,playerId,number(payload,"questId")),"id")))throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"任务实例已变化，请刷新当前任务");
+        }
         long old=n(session,"state_version");
-        store.changed("UPDATE game_session SET state_version=state_version+1 WHERE id=? AND state_version=?",gameId,old);
+        if(pendingSkill)pendingVersions.increment(gameId,-1);
+        else store.changed("UPDATE game_session SET state_version=state_version+1 WHERE id=? AND state_version=?",gameId,old);
         try(var scope=GameOperationEventScope.open(gameId,request.getRequestId(),action,"PLAYER",n(store.player(gameId,playerId),"user_id"))) {
+            publicOperations.bindAction(gameId,playerId,action,payload);
             var presentationBefore=actionViews.before(gameId,playerId,action,payload);
             MovementResultVO moved=null;com.ariaplume.es.work.vo.WorkResultVO work=null;PendingCheckVO check=null;
+            com.ariaplume.es.quest.vo.QuestSettlementVO questSettlement=null;
+            PartnerDismissalResultVO dismissal=null;
+            PartnerRecruitPaymentVO recruitPayment=null;
             switch(action) {
-                case "MOVE_ONE_STEP","USE_RAILWAY" -> moved=movement.move(gameId,playerId,number(payload,"targetCellId"),action.equals("USE_RAILWAY"));
+                case "MOVE_ONE_STEP" -> {
+                    if(movement.requiresDirection(gameId,playerId))check=new PendingCheckVO(checks.createForest(gameId,playerId,number(payload,"targetCellId")));
+                    else moved=movement.move(gameId,playerId,number(payload,"targetCellId"),false);
+                }
+                case "USE_RAILWAY" -> moved=movement.move(gameId,playerId,number(payload,"targetCellId"),true);
                 case "WORK" -> {
                     if(EngineAdmission.activeDice(state))check=new PendingCheckVO(checks.createWork(gameId,playerId,requiredText(payload,"attributeType")));
                     else work=movement.doWork(gameId,playerId,requiredText(payload,"attributeType"));
                 }
                 case "ACCEPT_QUEST" -> quests.accept(gameId,playerId,number(payload,"questId"));
+                case "SUBMIT_QUEST" -> questSettlement=quests.submitQuest(gameId,playerId,number(payload,"playerQuestId"));
                 case "ABANDON_QUEST" -> quests.terminate(gameId,playerId,number(payload,"questId"),true,"PLAYER_ABANDONED");
                 case "SUBMIT_QUEST_ITEM" -> questActions.submit(gameId,playerId,number(payload,"questId"),number(payload,"playerItemId"));
                 case "PAY_QUEST_RESOURCE" -> questActions.pay(gameId,playerId,number(payload,"questId"));
@@ -98,7 +132,8 @@ public class EngineGameFacade {
                     if(EngineAdmission.activeDice(state))check=new PendingCheckVO(checks.createRecruit(gameId,playerId));
                     else partners.draw(gameId,playerId);
                 }
-                case "RECRUIT_PARTNER","RECRUIT_PARTNER_FROM_OFFER","RESOLVE_TURN_START_EFFECT" -> rewards.resolve(gameId,playerId,rewardPayload(gameId,payload));
+                case "RECRUIT_PARTNER","RECRUIT_PARTNER_FROM_OFFER","RESOLVE_TURN_START_EFFECT" -> recruitPayment=rewards.resolve(gameId,playerId,rewardPayload(gameId,payload));
+                case EngineAdmission.DISMISS_PARTNER -> dismissal=rewards.dismiss(gameId,playerId,number(payload,"playerPartnerId"));
                 case "SHOP_BUY_ITEM" -> items.buy(gameId,playerId,number(payload,"shelfSlotId"));
                 case "SHOP_SELL_ITEM" -> items.sell(gameId,playerId,number(payload,"playerItemId"));
                 case "SHOP_REFRESH" -> items.refresh(gameId,playerId);
@@ -107,17 +142,34 @@ public class EngineGameFacade {
                 case "END_TURN" -> phases.end(gameId);
                 default -> throw new BusinessException(ErrorCode.GAME_RESOURCE_NOT_ADMITTED);
             }
-            events.flush(scope);phases.resume(gameId);events.flush(scope);
+            if(serverProtocol){
+                if(check==null)throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"本次行动不产生方向骰或主动判定");
+                serverDice.begin(pending.selectByIdForUpdate(check.getCheckId()));
+            }
+            events.flush(scope);
+            if(!dismiss){phases.resume(gameId);events.flush(scope);}
+            if(moved!=null){var latest=store.player(gameId,playerId);moved.refreshBalances((int)n(latest,"current_speed_points"),(int)n(latest,"coins"));}
             var updates=new LinkedHashMap<Long,com.ariaplume.es.quest.vo.QuestUpdateVO>();
-            for(var u:scope.questUpdates())updates.put(u.getPlayerQuestId(),u);
+            for(var u:scope.questUpdates())updates.put(u.getPlayerQuestId(),quests.snapshot(gameId,playerId,u.getPlayerQuestId()));
             // 接取和放弃也返回最终展示快照，不重放任何结算。
-            if(payload.get("questId") instanceof Number id)for(var q:store.rows("SELECT id FROM player_quest WHERE game_id=? AND player_id=? AND quest_id=?",gameId,playerId,id.longValue()))updates.put(n(q,"id"),quests.snapshot(gameId,playerId,n(q,"id")));
-            var logs=new ArrayList<>(scope.logs());logs.add(check==null?com.ariaplume.es.common.localization.ChineseTextMapper.actionText(action)+"已完成。":"判定已准备，请投骰并确认最终点数，尚未结算。");
+            if(payload.get("questId") instanceof Number id)for(var q:store.rows("SELECT id FROM player_quest WHERE game_id=? AND player_id=? AND quest_id=? ORDER BY id DESC LIMIT 1",gameId,playerId,id.longValue()))updates.put(n(q,"id"),quests.snapshot(gameId,playerId,n(q,"id")));
+            if("SUBMIT_QUEST".equals(action))updates.put(number(payload,"playerQuestId"),quests.snapshot(gameId,playerId,number(payload,"playerQuestId")));
+            var logs=new ArrayList<>(scope.logs());logs.add(check==null?com.ariaplume.es.common.localization.ChineseTextMapper.actionText(action)+"已完成。":serverProtocol?"服务端已出点，请确认，尚未结算。":"判定已准备，请投骰并确认最终点数，尚未结算。");
+            for(var draw:scope.deckDraws(playerId))if(draw.shortage())logs.add(draw.message());
             var response=new GameActionResponse(gameId,old,n(store.one("SELECT state_version FROM game_session WHERE id=?",gameId),"state_version"),action,check==null?action:"CHECK_ROLL_PENDING",moved,work,null,null,null,null,null,null,new ArrayList<>(updates.values()),List.of(),logs,queries.view(gameId,playerId),queries.actions(gameId,playerId));
             actionViews.populate(response,gameId,playerId,action,payload,presentationBefore);
-            response.setPendingCheck(check==null?null:rerolls.view(pending.selectById(check.getCheckId())));
+            if(dismissal!=null)response.setPartnerDismissal(dismissal);
+            if(recruitPayment!=null && EngineAdmission.partnerRecruitment(state))response.getPartnerRecruit().setPayment(recruitPayment);
+            if(questSettlement!=null) {
+                var latest=store.player(gameId,playerId);
+                response.setQuestSettlement(new com.ariaplume.es.quest.vo.QuestSettlementVO(questSettlement.playerQuestId(),questSettlement.questId(),questSettlement.coinsGranted(),questSettlement.prestigeGranted(),questSettlement.partnerBonusCoins(),(int)n(latest,"coins"),(int)n(latest,"prestige"),questSettlement.pendingItemRewardCount()));
+            }
+            if(EngineAdmission.deckLifecycle(state) || "SUBMIT_QUEST".equals(action))response.setDeckDraws(scope.deckDraws(playerId));
+            response.setPendingCheck(check==null?(pendingSkill?rerolls.view(pending.selectActiveByGameAndPlayer(gameId,playerId)):null):rerolls.view(pending.selectById(check.getCheckId())));
             String message=response.getPlayerFacingMessage();
             store.insert("INSERT INTO game_action_log(game_id,state_version,player_id,action_type,message) VALUES(?,?,?,?,?)",gameId,response.getNewStateVersion(),playerId,action,message);
+            publicOperations.capture(gameId,playerId,check==null?("USE_CHARACTER_SKILL".equals(action)?"SKILL_USED":"ACTION_RESOLVED"):"CHECK_PREPARED","PLAYER",check==null?(pendingSkill?pending.selectActiveByGameAndPlayer(gameId,playerId).getId():null):check.getCheckId(),response);
+            response.getPlayerViewState().getEngineState().put("publicOperation",publicOperations.marker(gameId));
             dedup.complete(record,response);return response;
         }
     }

@@ -25,15 +25,16 @@ public class EngineInitializer {
     private final EngineStore store;private final GameResourceCopies copies;private final EngineDecks decks;private final EnginePhases phases;
     private final EngineFacts facts;private final GameSessionMapper sessions;private final GamePlayerMapper players;
     private final RoomMapper rooms;private final RoomMemberMapper members;private final CharacterConfigMapper characters;
-    private final QuestRewardItemEventService events;private final long mapId;
+    private final QuestRewardItemEventService events;private final long mapId;private final String batch;
     private final org.springframework.transaction.support.TransactionTemplate initializationTransaction;
     private final com.ariaplume.es.game.engine.connection.EngineConnections connections;
     public EngineInitializer(EngineStore store,GameResourceCopies copies,EngineDecks decks,EnginePhases phases,EngineFacts facts,
                              GameSessionMapper sessions,GamePlayerMapper players,RoomMapper rooms,RoomMemberMapper members,
-                             CharacterConfigMapper characters,QuestRewardItemEventService events,@Value("${es.engine.map-id:900001}") long mapId,
+                             CharacterConfigMapper characters,QuestRewardItemEventService events,@Value("${es.engine.map-id:1}") long mapId,
+                             @Value("${es.engine.batch:CORE_9_PUBLIC_SHOP}") String batch,
                              org.springframework.transaction.PlatformTransactionManager transactions,com.ariaplume.es.game.engine.connection.EngineConnections connections){
         this.store=store;this.copies=copies;this.decks=decks;this.phases=phases;this.facts=facts;this.sessions=sessions;this.players=players;
-        this.rooms=rooms;this.members=members;this.characters=characters;this.events=events;this.mapId=mapId;this.connections=connections;
+        this.rooms=rooms;this.members=members;this.characters=characters;this.events=events;this.mapId=mapId;this.batch=batch;this.connections=connections;
         initializationTransaction=new org.springframework.transaction.support.TransactionTemplate(transactions);
         initializationTransaction.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_REPEATABLE_READ);
         initializationTransaction.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -60,6 +61,9 @@ public class EngineInitializer {
             store.rows("SELECT stay_state_json FROM game_quest_runtime WHERE 1=0");
         }catch(org.springframework.jdbc.BadSqlGrammarException missing){throw new BusinessException(ErrorCode.GAME_ENGINE_SCHEMA_REQUIRED,"待判定或014停留结构未就绪，请先核对未执行的增量迁移");}
         copies.requireObjectiveSchema();
+        requirePublicMapSchema();
+        decks.lifecycle().requireSchema();
+        decks.requirePublicShopSchema();
         var choices=characters.selectEnabledInitial().stream().filter(c->EngineAdmission.CHARACTERS.contains(c.getCode())).toList();
         var used=new HashSet<Long>();
         for(var m:active)if(m.getSelectedCharacterId()!=null) {
@@ -72,8 +76,8 @@ public class EngineInitializer {
         var session=new GameSession();session.setMapConfigId(mapId);session.setStatus("RUNNING");session.setCurrentRound(1);
         session.setCurrentTurnUserId(active.get(0).getUserId());session.setCurrentTurnSeq(1L);session.setStateVersion(1L);
         if(sessions.insert(session)!=1 || session.getId()==null)throw new IllegalStateException("对局未成功插入");
-        long gameId=session.getId();String hash=copies.copy(gameId,mapId);
-        store.changed("INSERT INTO game_engine_state(game_id,engine_version,batch_id,admission_json,phase,template_hash,init_complete) VALUES(?,?,?,?,'INITIALIZING',?,0)",gameId,EngineAdmission.ENGINE,EngineAdmission.BATCH,json(EngineAdmission.manifest()),hash);
+        long gameId=session.getId();String hash=copies.copy(gameId,mapId,batch);
+        store.changed("INSERT INTO game_engine_state(game_id,engine_version,batch_id,admission_json,phase,template_hash,init_complete) VALUES(?,?,?,?,'INITIALIZING',?,0)",gameId,EngineAdmission.ENGINE,batch,json(EngineAdmission.manifest(batch)),hash);
         var start=store.configs(gameId,ResourceKind.CELL,true).stream().filter(c->tag(c,"START")).findFirst().orElseThrow(()->new BusinessException(ErrorCode.MAP_CONFIG_MISSING));
         var created=new ArrayList<GamePlayer>();
         for(int i=0;i<active.size();i++) {
@@ -83,9 +87,9 @@ public class EngineInitializer {
             if(players.insert(player)!=1 || player.getId()==null)throw new IllegalStateException("对局玩家未成功插入");
             store.changed("INSERT INTO game_player_runtime(player_id,game_id) VALUES(?,?)",player.getId(),gameId);created.add(player);
         }
-        decks.initialize(gameId);
         store.changed("UPDATE game_engine_state SET init_complete=1,current_player_id=? WHERE game_id=? AND init_complete=0",created.get(0).getId(),gameId);
         try(var scope=GameOperationEventScope.open(gameId,"INIT:"+gameId,"INITIALIZE","SYSTEM",null)) {
+            decks.initialize(gameId);
             for(var p:created)facts.event(gameId,p.getId(),"ARRIVE_CELL","CELL",n(start,"id"),"CELL",n(start,"id"),"SUCCESS","POSITION",null,Map.of("source","SPAWN"));
             events.flush(scope);phases.begin(gameId,created.get(0).getId(),false,null);events.flush(scope);
         }
@@ -93,5 +97,17 @@ public class EngineInitializer {
         for(var player:created)connections.initialize(gameId,player.getId());
         if(rooms.updateCharacterSelectingToInGame(roomId,gameId)!=1)throw new BusinessException(ErrorCode.ROOM_STATE_CONFLICT);
         return gameId;
+    }
+
+    private void requirePublicMapSchema(){
+        store.jdbc().execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection->{
+            var keys=new HashSet<String>();
+            try(var rows=connection.getMetaData().getImportedKeys(connection.getCatalog(),null,"game_cell_runtime")){
+                while(rows.next())keys.add(rows.getString("FKCOLUMN_NAME").toLowerCase(Locale.ROOT)+":"+rows.getString("PKTABLE_NAME").toLowerCase(Locale.ROOT)+":"+rows.getString("PKCOLUMN_NAME").toLowerCase(Locale.ROOT));
+            }
+            if(!keys.equals(Set.of("game_id:game_session:id","cell_id:map_cell:id")))
+                throw new BusinessException(ErrorCode.GAME_ENGINE_SCHEMA_REQUIRED,"公共地图运行表关联未就绪，请先审核event_v2_public_map迁移；禁止补造地图副本");
+            return null;
+        });
     }
 }

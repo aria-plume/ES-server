@@ -14,6 +14,7 @@ import static com.ariaplume.es.game.engine.EngineStore.*;
 
 @Service
 public class EnginePhases {
+    private static final String PARTNER_ACTIVATION="PARTNER_ACTIVATION";
     private final EngineStore store;private final EngineFacts facts;private final EngineAttributes attributes;
     private final EngineQuests quests;private final EngineRewards rewards;private final EngineSettlement settlement;
     private final QuestRewardItemEventService events;private final GamePlayerMapper players;
@@ -49,7 +50,7 @@ public class EnginePhases {
                 switch(cursor) {
                     case 0 -> once(gameId,playerId,"START","RESOURCE_REFRESH",-1000000,()->refresh(gameId,playerId));
                     case 1 -> once(gameId,playerId,"START","SKIP_DECISION",-900000,()->skipDecision(gameId,playerId));
-                    case 2 -> {once(gameId,playerId,"START","PARTNER_ACTIVATION",0,()->activatePartners(gameId,playerId));if(!effects(gameId,playerId,phase,"PARTNER"))return;}
+                    case 2 -> {once(gameId,playerId,"START","PARTNER_START_BOND",0,()->startPartnerBond(gameId,playerId));if(!effects(gameId,playerId,phase,"PARTNER"))return;}
                     case 3 -> {once(gameId,playerId,"START","QUEST_TIMER",0,()->quests.onPersonalTurnStart(gameId,playerId));if(!effects(gameId,playerId,phase,"QUEST"))return;}
                     case 4 -> {if(!effects(gameId,playerId,phase,"ITEM"))return;}
                     case 5 -> {if(!effects(gameId,playerId,phase,"OPTIONAL"))return;}
@@ -70,8 +71,19 @@ public class EnginePhases {
                     case 0 -> {if(!effects(gameId,playerId,phase,null))return;}
                     case 1 -> once(gameId,playerId,"END","END_FACT",0,()->facts.event(gameId,playerId,"TURN_ENDED","PLAYER",playerId,"TURN",null,"SUCCESS",null,null,Map.of()));
                     case 2 -> once(gameId,playerId,"END","DURATION_EXPIRY",1000,()->expire(gameId,playerId));
-                    case 3 -> {if(settlement.scanAtEnd(gameId)){events.flush(GameOperationEventScope.current());return;}}
-                    default -> {handoff(gameId,playerId);continue;}
+                    case 3 -> {
+                        if(settlement.scanAtEnd(gameId)){
+                            // 排名和结束事实先落定；获胜也收尾，但不再交接。
+                            events.flush(GameOperationEventScope.current());
+                            finishPartnerActivation(gameId,playerId);
+                            return;
+                        }
+                    }
+                    default -> {
+                        // 沿用旧交接游标（含全员离线暂停），收尾记录负责跨重启去重。
+                        finishPartnerActivation(gameId,playerId);
+                        handoff(gameId,playerId);continue;
+                    }
                 }
                 store.changed("UPDATE game_engine_state SET phase_cursor=phase_cursor+1 WHERE game_id=? AND phase='END' AND phase_cursor=?",gameId,cursor);
                 continue;
@@ -105,16 +117,32 @@ public class EnginePhases {
         phase(gameId,"END",0);resume(gameId);
     }
     private boolean skipMarked(long gameId,long playerId){return !store.rows("SELECT id FROM game_runtime_effect WHERE game_id=? AND player_id=? AND source_code='SKIP_CURRENT' AND status='ACTIVE' AND starts_personal_turn=?",gameId,playerId,n(store.clock(gameId,playerId),"personal_turn_no")).isEmpty();}
-    private void activatePartners(long gameId,long playerId) {
+    private void finishPartnerActivation(long gameId,long playerId) {
+        onceWithResult(gameId,playerId,"END",PARTNER_ACTIVATION,0,()->activatePartners(gameId,playerId));
+        events.flush(GameOperationEventScope.current());
+    }
+    private Map<String,Object> activatePartners(long gameId,long playerId) {
         long turn=n(store.clock(gameId,playerId),"personal_turn_no");
-        for(var p:store.rows("SELECT p.* FROM player_partner p JOIN game_partner_activation a ON a.player_partner_id=p.id AND a.game_id=p.game_id WHERE p.game_id=? AND p.player_id=? AND p.status='PENDING_ACTIVE' AND a.effective_personal_turn<=? ORDER BY p.id",gameId,playerId,turn)) {
-            store.admitted(gameId,ResourceKind.PARTNER,n(p,"partner_id"));
-            store.changed("UPDATE player_partner SET status='ACTIVE' WHERE id=? AND status='PENDING_ACTIVE'",n(p,"id"));
-            facts.event(gameId,playerId,"PARTNER_ACTIVATED","PLAYER_PARTNER",n(p,"id"),"PARTNER",n(p,"partner_id"),"SUCCESS","PARTNER_STATUS",null,Map.of());
-            if(quests.hasActivePartner(gameId,playerId,"PRINCESS_LUNA") && quests.hasActivePartner(gameId,playerId,"PRINCESS_CELESTIA")) {
-                long highest=n(store.one("SELECT MAX(prestige) AS highest FROM game_player WHERE game_id=?",gameId),"highest");
-                facts.resource(gameId,playerId,"PRESTIGE",(int)(highest-n(store.player(gameId,playerId),"prestige")),"LUNA_CELESTIA_BOND",Map.of());
-            }
+        var activated=new ArrayList<Long>();
+        for(var p:store.rows("SELECT p.id,p.partner_id FROM player_partner p JOIN game_partner_activation a ON a.player_partner_id=p.id AND a.game_id=p.game_id AND a.player_id=p.player_id WHERE p.game_id=? AND p.player_id=? AND p.status='PENDING_ACTIVE' AND a.effective_personal_turn<=? ORDER BY p.id",gameId,playerId,turn+1)) {
+            long id=n(p,"id"),partner=n(p,"partner_id");
+            store.admitted(gameId,ResourceKind.PARTNER,partner);
+            store.changed("UPDATE player_partner SET status='ACTIVE' WHERE id=? AND game_id=? AND player_id=? AND status='PENDING_ACTIVE'",id,gameId,playerId);
+            facts.event(gameId,playerId,"PARTNER_ACTIVATED","PLAYER_PARTNER",id,"PARTNER",partner,"SUCCESS","PARTNER_STATUS",null,
+                    Map.of("fromStatus","PENDING_ACTIVE","toStatus","ACTIVE","source","END_PARTNER_ACTIVATION"));
+            activated.add(id);
+        }
+        return Map.of("activatedPlayerPartnerIds",activated);
+    }
+    private void startPartnerBond(long gameId,long playerId) {
+        long turn=n(store.clock(gameId,playerId),"personal_turn_no");
+        var previous=store.optional("SELECT result_json FROM game_phase_execution WHERE game_id=? AND player_id=? AND personal_turn_no=? AND phase='END' AND effect_code=? AND status='DONE'",
+                gameId,playerId,turn-1,PARTNER_ACTIVATION);
+        // 保留原先有新伙伴生效才检查羁绊的条件；状态切换本身不发奖。
+        if(previous!=null && object(previous.get("result_json")).get("activatedPlayerPartnerIds") instanceof List<?> ids && !ids.isEmpty()
+                && quests.hasActivePartner(gameId,playerId,"PRINCESS_LUNA") && quests.hasActivePartner(gameId,playerId,"PRINCESS_CELESTIA")) {
+            long highest=n(store.one("SELECT MAX(prestige) AS highest FROM game_player WHERE game_id=?",gameId),"highest");
+            facts.resource(gameId,playerId,"PRESTIGE",(int)(highest-n(store.player(gameId,playerId),"prestige")),"LUNA_CELESTIA_BOND",Map.of());
         }
     }
     private void opening(long gameId,long playerId) {
@@ -149,11 +177,14 @@ public class EnginePhases {
         rewards.applyPayload(gameId,playerId,payload,s(effect,"source_code"),n(effect,"id"));
     }
     private void once(long gameId,long playerId,String phase,String code,int priority,Runnable action) {
+        onceWithResult(gameId,playerId,phase,code,priority,()->{action.run();return Map.of();});
+    }
+    private void onceWithResult(long gameId,long playerId,String phase,String code,int priority,java.util.function.Supplier<Map<String,Object>> action) {
         long turn=n(store.clock(gameId,playerId),"personal_turn_no");
         var done=store.optional("SELECT id,status FROM game_phase_execution WHERE game_id=? AND player_id=? AND personal_turn_no=? AND phase=? AND effect_code=?",gameId,playerId,turn,phase,code);
         if(done!=null){if(!"DONE".equals(s(done,"status")))throw new IllegalStateException("阶段记录未完成");return;}
-        action.run();
-        store.insert("INSERT INTO game_phase_execution(game_id,player_id,personal_turn_no,phase,effect_code,priority,status,result_json) VALUES(?,?,?,?,?,?,'DONE','{}')",gameId,playerId,turn,phase,code,priority);
+        var result=action.get();
+        store.insert("INSERT INTO game_phase_execution(game_id,player_id,personal_turn_no,phase,effect_code,priority,status,result_json) VALUES(?,?,?,?,?,?,'DONE',?)",gameId,playerId,turn,phase,code,priority,json(result));
     }
     private void handoff(long gameId,long currentPlayerId) {
         var all=store.rows("SELECT * FROM game_player WHERE game_id=? ORDER BY turn_order,id",gameId);

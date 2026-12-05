@@ -24,6 +24,7 @@ import static com.ariaplume.es.game.engine.EngineStore.*;
 @Service
 @org.springframework.transaction.annotation.Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
 public class EngineQueries {
+    @org.springframework.beans.factory.annotation.Autowired private com.ariaplume.es.game.publicoperation.GamePublicOperations publicOperations;
     private final EngineStore store;
     private final CurrentUserProvider users;
     private final EngineAttributes attributes;
@@ -32,17 +33,22 @@ public class EngineQueries {
     private final com.ariaplume.es.game.engine.connection.EngineConnectionPolicy connectionPolicy;
     private final com.ariaplume.es.rule.check.mapper.PendingGameCheckMapper pending;
     private final com.ariaplume.es.game.engine.check.EngineRerolls rerolls;
+    private final com.ariaplume.es.game.engine.resource.EngineDecks decks;
+    private final com.ariaplume.es.game.engine.map.EngineMapRules maps;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.ariaplume.es.map.service.MapService mapService;
     private static final JsonMapper DETAILS=JsonMapper.builder().propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
-    public EngineQueries(EngineStore store,CurrentUserProvider users,EngineAttributes attributes,EngineRewards rewards,EngineQuests quests,com.ariaplume.es.game.engine.connection.EngineConnectionPolicy connectionPolicy,com.ariaplume.es.rule.check.mapper.PendingGameCheckMapper pending,com.ariaplume.es.game.engine.check.EngineRerolls rerolls) {
+    public EngineQueries(EngineStore store,CurrentUserProvider users,EngineAttributes attributes,EngineRewards rewards,EngineQuests quests,com.ariaplume.es.game.engine.connection.EngineConnectionPolicy connectionPolicy,com.ariaplume.es.rule.check.mapper.PendingGameCheckMapper pending,com.ariaplume.es.game.engine.check.EngineRerolls rerolls,com.ariaplume.es.game.engine.resource.EngineDecks decks,com.ariaplume.es.game.engine.map.EngineMapRules maps) {
         this.store=store;this.users=users;this.attributes=attributes;this.rewards=rewards;this.quests=quests;this.connectionPolicy=connectionPolicy;
-        this.pending=pending;this.rerolls=rerolls;
+        this.pending=pending;this.rerolls=rerolls;this.decks=decks;this.maps=maps;
     }
     public long authorize(long gameId,String authorization) {
         long userId=users.getCurrentUserId(authorization);
         var p=store.optional("SELECT id FROM game_player WHERE game_id=? AND user_id=?",gameId,userId);
         if(p==null)throw new BusinessException(ErrorCode.AUTH_PERMISSION_DENIED);
+        publicOperations.authorizePlayer(gameId,n(p,"id"));
         store.state(gameId);return n(p,"id");
     }
     public void own(long gameId,long playerId,String authorization) {
@@ -62,16 +68,22 @@ public class EngineQueries {
             list.get(list.size()-1).setActiveItemEffects(activeItemEffects(gameId,n(p,"id")));
         }
         var response=new PlayerViewResponse(gameId,n(session,"map_config_id"),s(session,"status"),(int)n(session,"current_round"),n(session,"current_turn_user_id"),n(session,"current_turn_seq"),n(session,"state_version"),session.get("winner_user_id")==null?null:n(session,"winner_user_id"),list);
-        var extra=new LinkedHashMap<String,Object>();extra.put("engineVersion",s(state,"engine_version"));extra.put("batchId",s(state,"batch_id"));extra.put("connectionPolicy",connectionPolicy.view());
+        var extra=new LinkedHashMap<String,Object>();extra.put("engineVersion",s(state,"engine_version"));extra.put("batchId",s(state,"batch_id"));extra.put("connectionPolicy",connectionPolicy.view());extra.put("movementRulesVersion",2);extra.put("questSubmissionVersion",1);
+        if(EngineAdmission.partnerRecruitment(state))extra.put("partnerRecruitmentVersion",1);
+        if(EngineAdmission.serverDice(state))extra.put("serverDiceVersion",1);
         extra.put("phase",s(state,"phase"));extra.put("phaseCursor",n(state,"phase_cursor"));extra.put("personalTurnNo",n(store.clock(gameId,viewer),"personal_turn_no"));
         extra.put("isExtraTurn",n(state,"is_extra")==1);extra.put("pausedReason",s(state,"paused_reason"));extra.put("currentPlayerId",n(state,"current_player_id"));
         extra.put("personalTurns",store.rows("SELECT player_id,personal_turn_no FROM game_player_runtime WHERE game_id=? ORDER BY player_id",gameId).stream().map(r->Map.of("playerId",n(r,"player_id"),"personalTurnNo",n(r,"personal_turn_no"))).toList());
-        extra.put("shops",store.configs(gameId,ResourceKind.CELL,true).stream().filter(c->tag(c,"SHOP")).map(c->shopAtCell(gameId,n(c,"id"))).toList());
+        if(decks.publicShop(gameId)){
+            var shared=shopAtCell(gameId,null);extra.put("publicShop",shared);extra.put("shops",List.of(shared));
+            extra.put("shopAccessPoints",store.configs(gameId,ResourceKind.CELL,true).stream().filter(c->tag(c,"SHOP")).map(c->Map.of("cellId",n(c,"id"),"cellName",s(c,"cell_name"),"cellNameText",com.ariaplume.es.common.localization.ChineseTextMapper.mapCellNameText(s(c,"cell_name")))).toList());
+        }else extra.put("shops",store.configs(gameId,ResourceKind.CELL,true).stream().filter(c->tag(c,"SHOP")).map(c->shopAtCell(gameId,n(c,"id"))).toList());
         extra.put("pendingReward","RUNNING".equals(s(session,"status"))?rewardView(gameId,viewer):null);extra.put("availableActions",actions(gameId,viewer));
         var check=pending.selectActiveByGameAndPlayer(gameId,viewer);
         extra.put("pendingCheck",check==null?null:rerolls.view(check));
         var result=store.optional("SELECT * FROM game_final_result WHERE game_id=?",gameId);
         extra.put("finalResult",result==null?null:Map.of("kind",s(result,"result_kind"),"winnerUserIds",objectsOrList(result.get("winner_user_ids")),"ranking",objectsOrList(result.get("ranking_json"))));
+        publicOperations.authorizePlayer(gameId,viewer);extra.put("publicOperationVersion",2);extra.put("publicOperationTransport","POLLING");extra.put("publicOperation",publicOperations.marker(gameId));
         response.setEngineState(extra);return response;
     }
     private List<ItemAttributeEffectVO> activeItemEffects(long gameId,long playerId) {
@@ -88,6 +100,7 @@ public class EngineQueries {
     public Map<String,Object> rewardView(long gameId,long viewer) {
         var head=rewards.head(gameId);if(head==null)return null;
         var view=new LinkedHashMap<String,Object>();view.put("rewardId",n(head,"id"));view.put("playerId",n(head,"player_id"));view.put("kind",s(head,"kind"));view.put("sourceType",s(head,"source_type"));
+        if(n(head,"player_id")==viewer && head.get("draw_summary_json")!=null)view.put("drawResult",object(head.get("draw_summary_json")));
         boolean authority=n(head,"player_id")==viewer;String kind=s(head,"kind");String capacityReason=authority?rewards.unavailable(gameId,viewer,kind):null;
         String reason=!authority?"等待队首所属玩家处理":capacityReason;
         boolean replacement="PARTNER".equals(kind) && rewards.partnerCount(gameId,n(head,"player_id"))>=3;
@@ -97,6 +110,7 @@ public class EngineQueries {
         if(authority && "FORCED_TARGET".equals(kind) && rewards.legalForcedCandidates(gameId,head).isEmpty())reason="当前没有合法目标，由系统记录跳过后继续";
         boolean running="RUNNING".equals(s(store.one("SELECT status FROM game_session WHERE id=?",gameId),"status"));
         boolean pending=!store.rows("SELECT id FROM pending_game_check WHERE game_id=? AND player_id=? AND status='WAITING_ROLL'",gameId,n(head,"player_id")).isEmpty();
+        boolean recruitV2="PARTNER".equals(kind) && EngineAdmission.partnerRecruitment(store.state(gameId));
         if(!running)reason="对局已结束";else if(pending)reason="先完成待掷骰判定";
         view.put("canResolve",authority);view.put("hasAuthority",authority);view.put("capacitySatisfied",authority?actualCandidates.stream().anyMatch(c->rewards.candidateCapacityReason(gameId,head,c)==null):null);view.put("requiresReplacement",replacement);
         view.put("canExecute",authority && reason==null);view.put("executeUnavailableReason",reason);view.put("unavailableReason",reason);
@@ -113,7 +127,8 @@ public class EngineQueries {
                     if(resourceKind==ResourceKind.PARTNER) {
                         long partner=n(candidate,"partnerId");data.put("attributes",store.config(gameId,ResourceKind.PARTNER_ATTRIBUTE,partner));
                         data.put("skills",store.configs(gameId,ResourceKind.PARTNER_SKILL,false).stream().filter(r->n(r,"partner_id")==partner && n(r,"enabled")==1).toList());
-                        data.put("recruitConditions",store.configs(gameId,ResourceKind.PARTNER_RECRUIT,true).stream().filter(r->n(r,"partner_id")==partner).sorted(Comparator.comparingLong(r->n(r,"sort_order"))).toList());
+                        data.put("recruitConditions",recruitV2?rewards.recruitOptions(gameId,viewer,head,candidate,running,pending):
+                                store.configs(gameId,ResourceKind.PARTNER_RECRUIT,true).stream().filter(r->n(r,"partner_id")==partner).sorted(Comparator.comparingLong(r->n(r,"sort_order"))).toList());
                     }
                 } else {data.remove("effectPayload");if("FORCED_TARGET".equals(kind))data.put("eligible",rewards.forcedTargetValid(gameId,head,candidate));}
                 candidates.add(data);
@@ -128,7 +143,14 @@ public class EngineQueries {
         var cell=store.config(gameId,ResourceKind.CELL,n(p,"current_cell_id"));var out=new ArrayList<AvailableActionVO>();
         var allowed=object(state.get("admission_json")).get("actions");
         if(!(allowed instanceof Collection<?> values))throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING,"缺少本局行动准入清单");
-        for(String action:new TreeSet<>(values.stream().map(Object::toString).toList())) {
+        var actions=new TreeSet<>(values.stream().map(Object::toString).toList());actions.add("SUBMIT_QUEST");
+        if(EngineAdmission.partnerRecruitment(state))actions.add(EngineAdmission.DISMISS_PARTNER);
+        for(String action:actions) {
+            if(EngineAdmission.DISMISS_PARTNER.equals(action)){
+                var timing=rewards.dismissalTiming(state,head,playerId,"RUNNING".equals(s(session,"status")),check);
+                var dismissal=rewards.dismissalAvailability(timing,rewards.partnerCount(gameId,playerId)>0,p);
+                out.add(new AvailableActionVO(action,dismissal.canExecute(),dismissal.unavailableReason()));continue;
+            }
             String reason=null;
             if(!"RUNNING".equals(s(session,"status")))reason="对局已结束";
             else if(head!=null && n(head,"player_id")!=playerId)reason="等待其他玩家处理队首";
@@ -137,7 +159,7 @@ public class EngineQueries {
             else if(head!=null && !Set.of("RESOLVE_TURN_START_EFFECT","RECRUIT_PARTNER_FROM_OFFER","RECRUIT_PARTNER").contains(action) && !EngineRewards.ORGANIZE_ACTIONS.contains(action))reason="先处理队首奖励";
             else if(head!=null && n(state,"current_player_id")!=playerId && EngineRewards.ORGANIZE_ACTIONS.contains(action))reason="非自己的回合不能整理资源";
             else if(head!=null && Set.of("RECRUIT_PARTNER","RECRUIT_PARTNER_FROM_OFFER").contains(action) && !"PARTNER".equals(s(head,"kind")))reason="队首不是伙伴候选";
-            else if(check)reason="先完成待掷骰判定";
+            else if(check && !("USE_CHARACTER_SKILL".equals(action) && com.ariaplume.es.game.engine.check.EngineServerDice.enabled(pendingForSkill(gameId,playerId))))reason="先完成待掷骰判定";
             else if(head==null && !"MIDDLE".equals(s(state,"phase")))reason="服务端正在处理回合阶段";
             else if(action.equals("RESOLVE_INVESTIGATION_CARD"))reason="调查尚未开放";
             else if(head==null && Set.of("RESOLVE_TURN_START_EFFECT","RECRUIT_PARTNER_FROM_OFFER","RECRUIT_PARTNER").contains(action))reason="没有待领候选";
@@ -153,9 +175,14 @@ public class EngineQueries {
         }
         return out;
     }
+    private com.ariaplume.es.rule.check.entity.PendingGameCheck pendingForSkill(long game,long player){
+        var row=store.one("SELECT preparation_json FROM pending_game_check WHERE game_id=? AND player_id=? AND status='WAITING_ROLL'",game,player);
+        var c=new com.ariaplume.es.rule.check.entity.PendingGameCheck();c.setPreparationJson(s(row,"preparation_json"));return c;
+    }
     private String actionResourceReason(long game,long player,String action,Map<String,Object> p,Map<String,Object> cell) {
         int social=(int)n(p,"current_social_points");
         if(Set.of("MOVE_ONE_STEP","USE_RAILWAY").contains(action) && n(p,"current_speed_points")<1)return "剩余速度不足";
+        if(Set.of("MOVE_ONE_STEP","USE_RAILWAY").contains(action))return maps.movementReason(game,player,action.equals("USE_RAILWAY"));
         if(action.equals("USE_RAILWAY") && (!tag(cell,"STATION") || n(p,"coins")<1))return "需要在车站支付1金币和1速度";
         if(action.equals("WORK")) {
             var rule=store.configs(game,ResourceKind.WORK,true).stream().filter(w->n(w,"cell_id")==n(p,"current_cell_id") || tag(cell,s(w,"required_cell_tag"))).findFirst().orElse(null);
@@ -164,7 +191,7 @@ public class EngineQueries {
         int cost=switch(action){case "DRAW_PARTNER_OFFER","SHOP_REFRESH"->2;case "ACCEPT_QUEST","REFRESH_QUEST_OFFERS","SHOP_BUY_ITEM","SHOP_SELL_ITEM"->1;default->0;};
         if(social<cost)return "社交点不足";
         if(action.equals("ACCEPT_QUEST")) {
-            if(store.rows("SELECT id FROM player_quest WHERE game_id=? AND player_id=? AND status IN('IN_PROGRESS','READY_TO_SETTLE')",game,player).size()>=3)return "任务栏已满";
+            if(store.rows("SELECT id FROM player_quest WHERE game_id=? AND player_id=? AND status IN('IN_PROGRESS','READY_TO_SETTLE','READY_TO_SUBMIT')",game,player).size()>=3)return "任务栏已满";
             if(store.rows("SELECT id FROM player_quest_offer WHERE game_id=? AND player_id=0",game).isEmpty())return "任务板没有可接取的任务";
         }
         if(action.equals("USE_CHARACTER_SKILL")) {
@@ -181,23 +208,24 @@ public class EngineQueries {
         }
         if(action.equals("SHOP_BUY_ITEM") && rewards.itemCount(game,player)>=rewards.capacity(game,player))return "负重已满";
         if(Set.of("ABANDON_QUEST","SUBMIT_QUEST_ITEM","PAY_QUEST_RESOURCE","QUEST_SOCIAL_CHECK","QUEST_FULL_SOCIAL_CHECK").contains(action)) {
-            var owned=store.rows("SELECT quest_id FROM player_quest WHERE game_id=? AND player_id=? AND status='IN_PROGRESS'",game,player);
+            var owned=store.rows("SELECT quest_id FROM player_quest WHERE game_id=? AND player_id=? AND "+("ABANDON_QUEST".equals(action)?"status IN('IN_PROGRESS','READY_TO_SETTLE','READY_TO_SUBMIT')":"status='IN_PROGRESS'"),game,player);
             if(owned.isEmpty())return "没有进行中的任务";
             if(action.equals("ABANDON_QUEST") && n(p,"prestige")<1)return "放弃任务需要1声望";
             String trigger=switch(action){case "SUBMIT_QUEST_ITEM"->"SUBMIT_ITEM";case "PAY_QUEST_RESOURCE"->"PAY_RESOURCE";case "QUEST_SOCIAL_CHECK"->"SOCIAL_CHECK";case "QUEST_FULL_SOCIAL_CHECK"->"FULL_SOCIAL_CHECK";default->null;};
             if(trigger!=null && owned.stream().map(q->store.admitted(game,ResourceKind.QUEST,n(q,"quest_id"))).noneMatch(q->trigger.equals(s(q,"trigger_type")) && (q.get("required_cell_tag")==null || tag(cell,s(q,"required_cell_tag")))))return "当前位置没有对应任务行动";
         }
+        if(action.equals("SUBMIT_QUEST") && store.rows("SELECT * FROM player_quest WHERE game_id=? AND player_id=? AND status IN('READY_TO_SUBMIT','READY_TO_SETTLE')",game,player).stream().noneMatch(q->quests.submissionReason(game,player,q)==null))return "没有当前可提交的已达成任务";
         return null;
     }
     public PlayerQuestListResponse playerQuests(long gameId,long playerId) {
         var views=new ArrayList<PlayerQuestVO>();
-        for(var instance:store.rows("SELECT * FROM player_quest WHERE game_id=? AND player_id=? AND status IN('IN_PROGRESS','READY_TO_SETTLE') ORDER BY id",gameId,playerId)) {
+        for(var instance:store.rows("SELECT * FROM player_quest WHERE game_id=? AND player_id=? AND status IN('IN_PROGRESS','READY_TO_SETTLE','READY_TO_SUBMIT') ORDER BY id",gameId,playerId)) {
             var fields=new LinkedHashMap<String,Object>(store.admitted(gameId,ResourceKind.QUEST,n(instance,"quest_id")));fields.putAll(instance);
-            var snapshot=quests.snapshot(gameId,playerId,n(instance,"id"));fields.put("progress",snapshot.getProgress());
+            var snapshot=quests.snapshot(gameId,playerId,n(instance,"id"));fields.put("progress",snapshot.getProgress());fields.put("status",snapshot.getStatus());
             if(snapshot.getCheckAttributes()!=null)fields.put("completed_success_attributes",snapshot.getCheckAttributes().stream().filter(QuestCheckAttributeVO::completed).map(QuestCheckAttributeVO::attributeType).collect(java.util.stream.Collectors.joining(",")));
             fields.put("player_quest_id",n(instance,"id"));fields.put("quest_id",n(instance,"quest_id"));fields.remove("created_at");fields.remove("updated_at");
             var detail=DETAILS.convertValue(fields,PlayerQuestDetail.class);var vo=PlayerQuestQueryServiceImpl.toPlayerQuestVO(detail);
-            vo.applyPresentation(new QuestObjectivePresentation(snapshot.getObjectives(),snapshot.getConditions(),snapshot.getObjectivesStatus(),snapshot.getObjectiveNotes()));vo.setCheckAttributes(snapshot.getCheckAttributes());vo.setStayState(snapshot.getStayState());views.add(vo);
+            vo.applyPresentation(new QuestObjectivePresentation(snapshot.getObjectives(),snapshot.getConditions(),snapshot.getObjectivesStatus(),snapshot.getObjectiveNotes()));vo.setCheckAttributes(snapshot.getCheckAttributes());vo.setStayState(snapshot.getStayState());vo.setSubmission(snapshot.getSubmission());views.add(vo);
         }
         var response=new PlayerQuestListResponse(gameId,playerId,views);
         response.setCompletedQuests(store.rows("SELECT id FROM player_quest WHERE game_id=? AND player_id=? AND status='COMPLETED' ORDER BY id",gameId,playerId)
@@ -222,18 +250,30 @@ public class EngineQueries {
     public CurrentShopResponse shop(long gameId,long playerId) {
         return shopAtCell(gameId,n(store.player(gameId,playerId),"current_cell_id"));
     }
-    private CurrentShopResponse shopAtCell(long gameId,long cell) {
-        var c=store.config(gameId,ResourceKind.CELL,cell);var shelves=new ArrayList<ShopShelfItemVO>();
-        for(var shelf:store.rows("SELECT * FROM shop_shelf WHERE game_id=? AND cell_id=? ORDER BY slot_no",gameId,cell)) {var item=store.admitted(gameId,ResourceKind.ITEM,n(shelf,"item_id"));shelves.add(new ShopShelfItemVO(n(shelf,"id"),n(item,"id"),s(item,"item_name"),s(item,"item_type"),s(item,"item_category"),(int)n(item,"buy_price"),(int)n(item,"sell_price"),s(item,"description"),s(item,"item_tag")));}
-        return new CurrentShopResponse(cell,s(c,"cell_name"),2,3,shelves,List.of());
+    private CurrentShopResponse shopAtCell(long gameId,Long cell) {
+        var c=cell==null?null:store.config(gameId,ResourceKind.CELL,cell);var shelves=new ArrayList<ShopShelfItemVO>();
+        for(var shelf:decks.shopRows(gameId,cell)) {var item=store.admitted(gameId,ResourceKind.ITEM,n(shelf,"item_id"));shelves.add(new ShopShelfItemVO(n(shelf,"id"),n(item,"id"),s(item,"item_name"),s(item,"item_type"),s(item,"item_category"),(int)n(item,"buy_price"),(int)n(item,"sell_price"),s(item,"description"),s(item,"item_tag")));}
+        var response=new CurrentShopResponse(cell,c==null?"公共商店":s(c,"cell_name"),2,3,shelves,List.of());
+        return decks.publicShop(gameId)?response.publicInventory(gameId,c==null?null:tag(c,"SHOP"),n(store.one("SELECT state_version FROM game_session WHERE id=?",gameId),"state_version")):response;
     }
+    Map<String,Object> replacementShelf(long game,long cell,long slot){return decks.shopRows(game,cell).stream().filter(row->n(row,"slot_no")==slot).findFirst().orElse(null);}
     public PlayerPartnerListResponse partners(long gameId,long playerId) {
         var views=new ArrayList<PlayerPartnerVO>();
+        var state=store.state(gameId);boolean dismissalSupported=EngineAdmission.partnerRecruitment(state);
         for(var p:store.rows("SELECT * FROM player_partner WHERE game_id=? AND player_id=? AND status IN('ACTIVE','PENDING_ACTIVE') ORDER BY id",gameId,playerId)) {
             var c=store.admitted(gameId,ResourceKind.PARTNER,n(p,"partner_id"));var a=store.configs(gameId,ResourceKind.PARTNER_ATTRIBUTE,false).stream().filter(r->n(r,"partner_id")==n(c,"id")).findFirst().orElseThrow();
             views.add(new PlayerPartnerVO(n(p,"id"),n(c,"id"),s(c,"partner_code"),s(c,"partner_name"),s(c,"partner_type"),s(c,"description"),s(a,"attr_strength"),s(a,"attr_speed"),s(a,"attr_magic"),s(a,"attr_charm"),s(a,"attr_mind"),s(a,"attr_social"),s(c,"recruit_condition"),s(c,"skill_one"),s(c,"skill_two"),s(c,"bond_skill"),s(p,"status")));
         }
-        return new PlayerPartnerListResponse(gameId,playerId,views);
+        var result=new PlayerPartnerListResponse(gameId,playerId,views);
+        if(dismissalSupported){
+            var session=store.one("SELECT status,state_version FROM game_session WHERE id=?",gameId);
+            boolean check=store.optional("SELECT id FROM pending_game_check WHERE game_id=? AND player_id=? AND status='WAITING_ROLL' LIMIT 1",gameId,playerId)!=null;
+            var timing=rewards.dismissalTiming(state,rewards.head(gameId),playerId,"RUNNING".equals(s(session,"status")),check);
+            var p=store.player(gameId,playerId);
+            result.setDismissal(rewards.dismissalAvailability(timing,!views.isEmpty(),p),n(session,"state_version"));
+            for(var v:views)v.setDismissal(rewards.dismissalAvailability(timing,true,p));
+        }
+        return result;
     }
     public com.ariaplume.es.work.vo.CurrentWorkResponse work(long gameId,long playerId) {
         var p=store.player(gameId,playerId);var cell=store.config(gameId,ResourceKind.CELL,n(p,"current_cell_id"));
@@ -243,20 +283,25 @@ public class EngineQueries {
     public com.ariaplume.es.map.vo.MapCellVO cell(long gameId,long cellId) {
         var c=store.config(gameId,ResourceKind.CELL,cellId);
         var view=new com.ariaplume.es.map.vo.MapCellVO(cellId,s(c,"cell_code"),s(c,"cell_name"),c.get("q")==null?null:(int)n(c,"q"),c.get("r")==null?null:(int)n(c,"r"),Arrays.stream(Objects.toString(c.get("interaction_tags"),"").split(",")).filter(t->!t.isBlank()).toList());
-        view.setInvestigationAvailable(n(store.one("SELECT investigation_available FROM game_cell_runtime WHERE game_id=? AND cell_id=?",gameId,cellId),"investigation_available")==1);return view;
+        var runtime=store.optional("SELECT investigation_available FROM game_cell_runtime WHERE game_id=? AND cell_id=?",gameId,cellId);
+        view.setInvestigationAvailable(runtime!=null && n(runtime,"investigation_available")==1);return view;
     }
     public List<com.ariaplume.es.map.vo.MapCellVO> movable(long gameId,long playerId) {
-        if(actions(gameId,playerId).stream().noneMatch(a->"MOVE_ONE_STEP".equals(a.getActionType()) && Boolean.TRUE.equals(a.getAvailable())) || n(store.player(gameId,playerId),"current_speed_points")<1)return List.of();
-        long from=n(store.player(gameId,playerId),"current_cell_id");var ids=new LinkedHashSet<Long>();
-        for(var e:store.configs(gameId,ResourceKind.EDGE,true))if("NORMAL".equals(s(e,"edge_type")) && n(e,"passable")==1 && (n(e,"from_cell_id")==from || n(e,"to_cell_id")==from))ids.add(n(e,"from_cell_id")==from?n(e,"to_cell_id"):n(e,"from_cell_id"));
-        return ids.stream().map(id->cell(gameId,id)).toList();
+        return movable(gameId,playerId,"MOVE_ONE_STEP");
+    }
+    public List<com.ariaplume.es.map.vo.MapCellVO> movable(long gameId,long playerId,String action) {
+        if(!Set.of("MOVE_ONE_STEP","USE_RAILWAY").contains(action))throw new BusinessException(ErrorCode.PARAM_INVALID,"actionType只允许MOVE_ONE_STEP或USE_RAILWAY");
+        if(actions(gameId,playerId).stream().noneMatch(a->action.equals(a.getActionType()) && Boolean.TRUE.equals(a.getAvailable())))return List.of();
+        long from=n(store.player(gameId,playerId),"current_cell_id");
+        boolean rail="USE_RAILWAY".equals(action),roll=!rail && maps.forest(gameId,playerId);
+        return maps.edges(gameId,playerId,rail).stream()
+                .map(e->n(e,"from_cell_id")==from?n(e,"to_cell_id"):n(e,"from_cell_id")).distinct().sorted().map(id->{var c=cell(gameId,id);c.setMovementCosts(1,rail?1:0,roll);return c;}).toList();
     }
     public com.ariaplume.es.map.vo.MapResponse map(long gameId) {
-        store.state(gameId);var edges=new ArrayList<com.ariaplume.es.map.vo.MapEdgeVO>();
-        for(var row:store.rows("SELECT admitted,config_json FROM game_copy_edge WHERE game_id=? ORDER BY source_id",gameId)) {
-            var e=object(row.get("config_json"));var vo=new com.ariaplume.es.map.vo.MapEdgeVO(n(e,"id"),n(e,"from_cell_id"),n(e,"to_cell_id"),s(e,"edge_type"),n(e,"passable")==1,s(e,"required_ability"));vo.setAdmitted(n(row,"admitted")==1);edges.add(vo);
-        }
-        return new com.ariaplume.es.map.vo.MapResponse(n(store.one("SELECT map_config_id FROM game_session WHERE id=?",gameId),"map_config_id"),"本局地图",store.configs(gameId,ResourceKind.CELL,true).stream().map(c->cell(gameId,n(c,"id"))).toList(),edges);
+        store.state(gameId);
+        var response=mapService.getGameMap(gameId);
+        return new com.ariaplume.es.map.vo.MapResponse(response.getMapId(),response.getMapName(),
+                response.getCells().stream().map(c->cell(gameId,c.getCellId())).toList(),response.getEdges());
     }
     public com.ariaplume.es.map.vo.CellDetailResponse cellDetail(long gameId,long cellId) {
         var c=cell(gameId,cellId);return new com.ariaplume.es.map.vo.CellDetailResponse(cellId,c.getCellCode(),c.getCellName(),c.getQ(),c.getR(),c.getInteractionTags(),store.rows("SELECT id FROM game_player WHERE game_id=? AND current_cell_id=? ORDER BY id",gameId,cellId).stream().map(p->n(p,"id")).toList());

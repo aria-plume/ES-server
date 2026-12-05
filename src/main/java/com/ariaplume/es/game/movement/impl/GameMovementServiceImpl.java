@@ -51,6 +51,12 @@ public class GameMovementServiceImpl implements GameMovementService {
 
     @Override
     public List<MapCellVO> getMovableCells(GameSession gameSession, GamePlayer gamePlayer) {
+        return getMovableCells(gameSession,gamePlayer,edge->conditionChecker.checkMapEdge(gamePlayer,edge));
+    }
+
+    @Override
+    public List<MapCellVO> getMovableCells(GameSession gameSession, GamePlayer gamePlayer,
+            java.util.function.Function<MapEdge,ConditionCheckResult> conditions) {
         if (!GameConstants.GAME_STATUS_RUNNING.equals(gameSession.getStatus())) {
             return Collections.emptyList();
         }
@@ -69,7 +75,7 @@ public class GameMovementServiceImpl implements GameMovementService {
                     gamePlayer.getCurrentCellId(),
                     cell.getId()
             );
-            if (mapEdge == null || !conditionChecker.checkMapEdge(gamePlayer, mapEdge).isPassed()) {
+            if (mapEdge == null || !conditions.apply(mapEdge).isPassed()) {
                 continue;
             }
             if (sombraService.isCellBlockedForPlayer(gameSession, gamePlayer, cell.getId())) {

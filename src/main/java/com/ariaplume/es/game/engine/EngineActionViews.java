@@ -25,7 +25,7 @@ public class EngineActionViews {
         if(action.equals("SHOP_BUY_ITEM")) {
             var shelf=object(before.get("shelf"));var c=store.admitted(game,ResourceKind.ITEM,n(shelf,"item_id"));
             var acquired=store.one("SELECT p.* FROM game_item_card c JOIN player_item p ON p.id=c.player_item_id AND p.game_id=c.game_id WHERE c.game_id=? AND c.owner_player_id=? AND c.id=?",game,player,n(shelf,"item_card_id"));
-            var shop=queries.shop(game,player);var replacedSlot=store.optional("SELECT id FROM shop_shelf WHERE game_id=? AND cell_id=? AND slot_no=?",game,n(shelf,"cell_id"),n(shelf,"slot_no"));
+            var shop=queries.shop(game,player);var replacedSlot=queries.replacementShelf(game,n(object(before.get("player")),"current_cell_id"),n(shelf,"slot_no"));
             var replacement=replacedSlot==null?null:shop.getItems().stream().filter(i->i.getShelfSlotId()==n(replacedSlot,"id")).findFirst().orElse(null);
             buy=new ShopBuyResultVO(new BoughtItemVO(n(acquired,"id"),n(c,"id"),s(c,"item_name"),s(acquired,"location")),(int)n(p,"coins"),replacement);
         }
@@ -54,7 +54,7 @@ public class EngineActionViews {
                 Object card=payload.getOrDefault("cardId",payload.get("partnerCardId"));
                 if(card instanceof Number id) {
                     var acquired=store.one("SELECT p.* FROM game_partner_card c JOIN player_partner p ON p.id=c.player_partner_id AND p.game_id=c.game_id WHERE c.game_id=? AND c.owner_player_id=? AND c.id=?",game,player,id.longValue());var c=store.admitted(game,ResourceKind.PARTNER,n(acquired,"partner_id"));
-                    recruit=new PartnerRecruitResultVO(n(acquired,"id"),n(c,"id"),s(c,"partner_name"),s(acquired,"status"),(int)n(p,"coins"),(int)n(p,"prestige"),(int)n(p,"current_social_points"),"已按所选招募条件支付",true,payload.get("dismissPlayerPartnerId") instanceof Number dismissed?dismissed.longValue():null,"伙伴将在下一个个人回合生效");
+                    recruit=new PartnerRecruitResultVO(n(acquired,"id"),n(c,"id"),s(c,"partner_name"),s(acquired,"status"),(int)n(p,"coins"),(int)n(p,"prestige"),(int)n(p,"current_social_points"),"已按所选招募条件支付",true,payload.get("dismissPlayerPartnerId") instanceof Number dismissed?dismissed.longValue():null,"伙伴待生效，将在你的回合结束收尾时生效");
                 }
             }
         }

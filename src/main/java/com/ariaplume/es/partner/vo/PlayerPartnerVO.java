@@ -23,6 +23,11 @@ public class PlayerPartnerVO {
     private String bondSkill;
     private String status;
     private String statusText;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private PartnerDismissalAvailabilityVO dismissal;
+
+    public PartnerDismissalAvailabilityVO getDismissal(){return dismissal;}
+    public void setDismissal(PartnerDismissalAvailabilityVO dismissal){this.dismissal=dismissal;}
 
     public PlayerPartnerVO(Long playerPartnerId,
                            Long partnerId,

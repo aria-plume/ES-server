@@ -137,9 +137,10 @@ public class GameController {
     public Result<List<MapCellVO>> getMovableCells(
             @PathVariable Long gameId,
             @PathVariable Long playerId,
+            @RequestParam(defaultValue = "MOVE_ONE_STEP") String actionType,
             @RequestHeader(value = "Authorization", required = false) String authorizationHeader
     ) {
-        return Result.success(gameService.getMovableCells(gameId, playerId, authorizationHeader));
+        return Result.success(gameService.getMovableCells(gameId, playerId, authorizationHeader,actionType));
     }
 
     @PostMapping("/api/v1/games/{gameId}/players/{playerId}/connection")
@@ -169,6 +170,11 @@ public class GameController {
     ) {
         return Result.success(pendingCheckService.getPendingCheck(gameId, authorizationHeader));
     }
+    @GetMapping("/api/v1/games/{gameId}/checks/preview")
+    public Result<java.util.Map<String,Object>> previewCheck(@PathVariable Long gameId,@RequestParam String actionType,
+            @RequestParam(required=false) Long questId,@RequestParam(required=false) Long playerQuestId,
+            @RequestParam(required=false) Long targetCellId,@RequestParam(required=false) String attributeType,
+            @RequestHeader(value="Authorization",required=false) String authorization){return Result.success(engineChecks.preview(gameId,actionType,questId,playerQuestId,targetCellId,attributeType,authorization));}
 
     @PostMapping("/api/v1/games/{gameId}/checks/{checkId}/roll")
     public Result<CheckRollResponse> submitCheckRoll(
@@ -179,6 +185,14 @@ public class GameController {
     ) {
         return Result.success(pendingCheckService.submitRoll(gameId, checkId, request, authorizationHeader));
     }
+    @PostMapping("/api/v1/games/{gameId}/checks/{checkId}/draw")
+    public Result<PendingCheckVO> drawServerDice(@PathVariable Long gameId,@PathVariable Long checkId,
+            @Valid @RequestBody com.ariaplume.es.rule.check.dto.ServerDiceRequest request,
+            @RequestHeader(value="Authorization",required=false) String authorization){return Result.success(engineChecks.draw(gameId,checkId,request,authorization));}
+    @PostMapping("/api/v1/games/{gameId}/checks/{checkId}/confirm")
+    public Result<CheckRollResponse> confirmServerDice(@PathVariable Long gameId,@PathVariable Long checkId,
+            @Valid @RequestBody com.ariaplume.es.rule.check.dto.ServerDiceRequest request,
+            @RequestHeader(value="Authorization",required=false) String authorization){return Result.success(engineChecks.confirm(gameId,checkId,request,authorization));}
     @PostMapping("/api/v1/games/{gameId}/checks/{checkId}/reroll")
     public Result<PendingCheckVO> requestCheckReroll(@PathVariable Long gameId,@PathVariable Long checkId,
             @Valid @RequestBody com.ariaplume.es.rule.check.dto.RequestCheckReroll request,

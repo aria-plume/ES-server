@@ -58,7 +58,7 @@ class EngineCoreIntegrationTest {
         var view=games.getPlayerView(game,"first");games.getQuestOffers(game,first,"first");games.getPlayerQuests(game,first,"first");games.getPlayerInventory(game,first,"first");
         assertEquals(2,view.getPlayers().size());assertEquals(before,n(store.one("SELECT COUNT(*) AS c FROM game_event_log WHERE game_id=?",game),"c"));
         assertEquals(3,store.rows("SELECT id FROM shop_shelf WHERE game_id=?",game).size());
-        assertEquals(3,store.rows("SELECT id FROM game_partner_card WHERE game_id=?",game).size());
+        assertEquals(6,store.rows("SELECT id FROM game_partner_card WHERE game_id=?",game).size());
     }
     @Test void copyIsolationMissingSnapshotAndAdmission() {
         var c=store.config(game,ResourceKind.CHARACTER,105);int original=(int)n(c,"attr_magic");
@@ -67,7 +67,8 @@ class EngineCoreIntegrationTest {
         finally{store.jdbc().update("UPDATE character_config SET attr_magic=? WHERE id=105",original);}
         assertThrows(com.ariaplume.es.common.exception.BusinessException.class,()->store.admitted(game,ResourceKind.CHARACTER,101));
         store.jdbc().update("DELETE FROM game_copy_edge WHERE game_id=?",game);
-        assertThrows(com.ariaplume.es.common.exception.BusinessException.class,()->store.config(game,ResourceKind.EDGE,90000101));
+        assertEquals(90000101,n(store.config(game,ResourceKind.EDGE,90000101),"id"));
+        assertThrows(com.ariaplume.es.common.exception.BusinessException.class,()->store.config(game,ResourceKind.EDGE,Long.MAX_VALUE));
     }
     @Test void requestReplayPrecedesChangedVersionAndConflictingBodyRejected() {
         var req=request("END_TURN",Map.of());var original=games.submitAction(game,req,"first");
@@ -183,14 +184,14 @@ class EngineCoreIntegrationTest {
         assertNotNull(prepared.getPendingCheck());assertTrue(prepared.getQuestUpdates().isEmpty());
         var roll=new com.ariaplume.es.rule.check.dto.SubmitCheckRollRequest();roll.setDice(1);roll.setAuthorizationRound(0);roll.setStateVersion(prepared.getNewStateVersion());roll.setRequestId(UUID.randomUUID().toString());
         var response=checkService.submitRoll(game,prepared.getPendingCheck().getCheckId(),roll,"first");
-        assertEquals("COMPLETED",response.getQuestUpdates().get(0).getStatus());assertTrue(response.getQuestUpdates().get(0).getObjectives().get(0).completed());
+        assertEquals("READY_TO_SUBMIT",response.getQuestUpdates().get(0).getStatus());assertTrue(response.getQuestUpdates().get(0).getObjectives().get(0).completed());claim(q);
         int prestige=(int)n(store.player(game,first),"prestige");games.submitAction(game,r,"first");assertEquals(prestige,n(store.player(game,first),"prestige"));
         store.jdbc().update("UPDATE game_player SET current_cell_id=90000101,current_social_points=20 WHERE id=?",first);offer("OFFICIAL_QUEST_023");long foodQuest=questId("OFFICIAL_QUEST_023");
         games.submitAction(game,request("ACCEPT_QUEST",Map.of("questId",foodQuest)),"first");
         long food=store.insert("INSERT INTO player_item(game_id,player_id,item_id,location) VALUES(?,?,1003,'HAND')",game,first);
         assertThrows(RuntimeException.class,()->games.submitAction(game,request("SUBMIT_QUEST_ITEM",Map.of("questId",foodQuest,"playerItemId",food)),"first"));assertEquals("HAND",s(store.one("SELECT location FROM player_item WHERE id=?",food),"location"));
         store.jdbc().update("UPDATE game_player SET current_cell_id=90000105 WHERE id=?",first);
-        var submitted=games.submitAction(game,request("SUBMIT_QUEST_ITEM",Map.of("questId",foodQuest,"playerItemId",food)),"first");assertEquals("COMPLETED",submitted.getQuestUpdates().get(0).getStatus());
+        var submitted=games.submitAction(game,request("SUBMIT_QUEST_ITEM",Map.of("questId",foodQuest,"playerItemId",food)),"first");assertEquals("READY_TO_SUBMIT",submitted.getQuestUpdates().get(0).getStatus());claim(foodQuest);
         assertEquals("DISCARD",s(store.one("SELECT location FROM player_item WHERE id=?",food),"location"));
     }
     @Test void pendingRollRestoreAndCrossCheckIdConflictAndNoDoubleSettlement() {
@@ -238,7 +239,7 @@ class EngineCoreIntegrationTest {
         offer("OFFICIAL_QUEST_050");long q=questId("OFFICIAL_QUEST_050");games.submitAction(game,request("ACCEPT_QUEST",Map.of("questId",q)),"first");
         assertThrows(RuntimeException.class,()->games.submitAction(game,request("ABANDON_QUEST",Map.of("questId",q)),"first"));
         store.jdbc().update("UPDATE game_player SET prestige=3 WHERE id=?",first);games.submitAction(game,request("ABANDON_QUEST",Map.of("questId",q)),"first");assertEquals(2,n(store.player(game,first),"prestige"));
-        decks.replenishQuests(game);assertEquals("DISCARD",s(store.one("SELECT status FROM game_quest_deck WHERE game_id=? AND quest_id=?",game,q),"status"));
+        inScope(()->decks.replenishQuests(game));assertEquals("DISCARD",s(store.one("SELECT status FROM game_quest_deck WHERE game_id=? AND quest_id=?",game,q),"status"));
         assertTrue(store.rows("SELECT id FROM player_quest_offer WHERE game_id=? AND quest_id=?",game,q).isEmpty());
     }
     @Test void eventHistoricalLocationAndAcceptedAfterFactProtection() {
@@ -246,7 +247,7 @@ class EngineCoreIntegrationTest {
         inScope(()->{store.jdbc().update("UPDATE game_player SET current_cell_id=90000104 WHERE id=?",first);facts.event(game,first,"WORK_RESOLVED","WORK",1L,"WORK",1L,"SUCCESS",null,null,Map.of());store.jdbc().update("UPDATE game_player SET current_cell_id=90000101 WHERE id=?",first);quests.accept(game,first,q);});
         assertEquals(0,n(store.one("SELECT progress FROM player_quest WHERE game_id=? AND quest_id=?",game,q),"progress"));
         inScope(()->{store.jdbc().update("UPDATE game_player SET current_cell_id=90000104 WHERE id=?",first);facts.event(game,first,"WORK_RESOLVED","WORK",1L,"WORK",1L,"SUCCESS",null,null,Map.of());store.jdbc().update("UPDATE game_player SET current_cell_id=90000101 WHERE id=?",first);});
-        assertEquals("COMPLETED",s(store.one("SELECT status FROM player_quest WHERE game_id=? AND quest_id=?",game,q),"status"));
+        assertEquals("READY_TO_SUBMIT",s(store.one("SELECT status FROM player_quest WHERE game_id=? AND quest_id=?",game,q),"status"));claim(q);
     }
     @Test void questTimerExcludesAcceptingPersonalTurnAndSystemTerminationIsFree() {
         offer("OFFICIAL_QUEST_050");long q=questId("OFFICIAL_QUEST_050");games.submitAction(game,request("ACCEPT_QUEST",Map.of("questId",q)),"first");
@@ -263,7 +264,7 @@ class EngineCoreIntegrationTest {
         assertEquals(max,n(store.one("SELECT MAX(id) AS c FROM game_session"),"c"));assertEquals("CHARACTER_SELECTING",s(store.one("SELECT status FROM room WHERE id=?",room),"status"));
         var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
         try{var a=pool.submit(()->initializer.expiredRoom(room));var b=pool.submit(()->initializer.expiredRoom(room));Long one=a.get(20,java.util.concurrent.TimeUnit.SECONDS),two=b.get(20,java.util.concurrent.TimeUnit.SECONDS);assertTrue((one==null) != (two==null));long other=one==null?two:one;
-            assertEquals(20,store.rows("SELECT id FROM game_copy_cell WHERE game_id=?",other).size());assertNotEquals(game,other);assertEquals(2,store.rows("SELECT id FROM game_player WHERE game_id=?",other).size());
+            assertEquals(0,store.rows("SELECT id FROM game_copy_cell WHERE game_id=?",other).size());assertNotEquals(game,other);assertEquals(2,store.rows("SELECT id FROM game_player WHERE game_id=?",other).size());
         }finally{pool.shutdownNow();}
     }
     @Test void optionalEffectPersistsQueueAndOfflineFallbackDeclinesIt() {
@@ -295,13 +296,13 @@ class EngineCoreIntegrationTest {
         offer("OFFICIAL_QUEST_050");long q=questId("OFFICIAL_QUEST_050");var goal=quests.goal(game,q);goal.put("settlement_phase","END");store.jdbc().update("UPDATE game_copy_quest_objective SET config_json=? WHERE game_id=? AND source_id=?",json(goal),game,-q);
         games.submitAction(game,request("ACCEPT_QUEST",Map.of("questId",q)),"first");
         inScope(()->{store.jdbc().update("UPDATE game_player SET current_cell_id=90000104 WHERE id=?",first);facts.event(game,first,"WORK_RESOLVED","WORK",1L,"WORK",1L,"SUCCESS",null,null,Map.of());});
-        assertEquals(0,n(store.player(game,first),"prestige"));assertEquals("READY_TO_SETTLE",s(store.one("SELECT status FROM player_quest WHERE game_id=? AND quest_id=?",game,q),"status"));
+        assertEquals(0,n(store.player(game,first),"prestige"));assertEquals("READY_TO_SUBMIT",s(store.one("SELECT status FROM player_quest WHERE game_id=? AND quest_id=?",game,q),"status"));
         var config=store.config(game,ResourceKind.QUEST,q);config.put("reward_prestige",99);store.jdbc().update("UPDATE game_copy_quest SET config_json=? WHERE game_id=? AND source_id=?",json(config),game,q);
-        var response=games.submitAction(game,request("END_TURN",Map.of()),"first");assertEquals(1,n(store.player(game,first),"prestige"));assertEquals("COMPLETED",response.getQuestUpdates().get(0).getStatus());
+        games.submitAction(game,request("END_TURN",Map.of()),"first");assertEquals(0,n(store.player(game,first),"prestige"));var next=request("END_TURN",Map.of());next.setPlayerId(second);games.submitAction(game,next,"second");var response=claim(q);assertEquals(1,n(store.player(game,first),"prestige"));assertEquals("COMPLETED",response.getQuestUpdates().get(0).getStatus());
     }
     @Test void treasureDrawClosesOnlySpecificCellAndAbandonedCardsReturn() {
         var configs=store.configs(game,ResourceKind.TREASURE,false).stream().limit(3).toList();assertEquals(3,configs.size());
-        for(var c:configs){c.put("target_type","ITEM");c.put("target_id",1003);store.jdbc().update("UPDATE game_copy_treasure SET admitted=1,config_json=? WHERE game_id=? AND source_id=?",json(c),game,n(c,"id"));store.insert("INSERT INTO game_investigation_card(game_id,investigation_card_id,card_status) VALUES(?,?,'DECK')",game,n(c,"id"));}
+        for(int i=0;i<configs.size();i++){var c=configs.get(i);c.put("target_type","ITEM");c.put("target_id",1003);store.jdbc().update("UPDATE game_copy_treasure SET admitted=1,config_json=? WHERE game_id=? AND source_id=?",json(c),game,n(c,"id"));store.insert("INSERT INTO game_investigation_card(game_id,investigation_card_id,card_status,deck_position) VALUES(?,?,'DECK',?)",game,n(c,"id"),i);}
         inScope(()->rewards.treasureChoice(game,first,90000101,3));assertEquals(0,n(store.one("SELECT investigation_available FROM game_cell_runtime WHERE game_id=? AND cell_id=90000101",game),"investigation_available"));assertEquals(1,n(store.one("SELECT investigation_available FROM game_cell_runtime WHERE game_id=? AND cell_id=90000102",game),"investigation_available"));
         var head=rewards.head(game);assertEquals(3,objects(head.get("candidates_json")).size());games.submitAction(game,request("RESOLVE_TURN_START_EFFECT",Map.of("rewardId",n(head,"id"),"abandon",true)),"first");
         assertEquals(3,store.rows("SELECT id FROM game_investigation_card WHERE game_id=? AND card_status='DECK'",game).size());assertEquals(0,n(store.one("SELECT investigation_available FROM game_cell_runtime WHERE game_id=? AND cell_id=90000101",game),"investigation_available"));
@@ -344,8 +345,10 @@ class EngineCoreIntegrationTest {
         var check=games.submitAction(game,request("QUEST_FULL_SOCIAL_CHECK",Map.of("questId",quest,"attributeType","MIND")),"first").getPendingCheck();
         var roll=new com.ariaplume.es.rule.check.dto.SubmitCheckRollRequest();roll.setDice(6);roll.setAuthorizationRound(0);roll.setStateVersion(check.getStateVersion());roll.setRequestId(UUID.randomUUID().toString());
         var response=checkService.submitRoll(game,check.getCheckId(),roll,"first");int expected=Math.max(0,response.getCheckResult().getFinalValue()-7);
-        assertEquals(expected,n(store.player(game,first),"coins"));assertEquals(expected,response.getQuestUpdates().get(0).getRewardCoins());assertEquals(2,n(store.player(game,first),"prestige"));
+        assertEquals(0,n(store.player(game,first),"coins"));assertEquals(expected,response.getQuestUpdates().get(0).getSubmission().rewardPreview().coins());
+        var submitted=claim(quest);assertEquals(expected,n(store.player(game,first),"coins"));assertEquals(expected,submitted.getQuestUpdates().get(0).getRewardCoins());assertEquals(2,n(store.player(game,first),"prestige"));
     }
+    com.ariaplume.es.game.vo.GameActionResponse claim(long quest){long instance=n(store.one("SELECT id FROM player_quest WHERE game_id=? AND player_id=? AND quest_id=? AND status IN('READY_TO_SUBMIT','READY_TO_SETTLE')",game,first,quest),"id");return games.submitAction(game,request("SUBMIT_QUEST",Map.of("playerQuestId",instance)),"first");}
     @Test void tieVictoryPersistsAllWinnersAndSharedRank() {
         store.jdbc().update("UPDATE game_player SET prestige=20 WHERE game_id=?",game);games.submitAction(game,request("END_TURN",Map.of()),"first");
         var result=store.one("SELECT * FROM game_final_result WHERE game_id=?",game);assertEquals(2,objects(result.get("ranking_json")).size());
@@ -373,8 +376,7 @@ class EngineCoreIntegrationTest {
     void inScope(Runnable action){new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(tx->{try(var scope=com.ariaplume.es.history.service.GameOperationEventScope.open(game,UUID.randomUUID().toString(),"TEST","SYSTEM",n(store.player(game,first),"user_id"))){action.run();events.flush(scope);}});}
     long questId(String code){return n(store.one("SELECT source_id FROM game_copy_quest WHERE game_id=? AND logical_code=?",game,code),"source_id");}
     void offer(String code){
-        store.jdbc().update("UPDATE game_quest_deck SET status='DECK' WHERE game_id=? AND status='OFFER'",game);store.jdbc().update("DELETE FROM player_quest_offer WHERE game_id=?",game);
-        store.jdbc().update("UPDATE game_quest_deck SET deck_position=-1 WHERE game_id=? AND quest_id=?",game,questId(code));decks.replenishQuests(game);
+        inScope(()->EngineTestDatabase.offerFixture(store,decks,game,questId(code)));
     }
     GameActionRequest request(String action,Map<String,Object> payload){var r=new GameActionRequest();r.setPlayerId(first);r.setStateVersion(n(store.one("SELECT state_version FROM game_session WHERE id=?",game),"state_version"));r.setRequestId(UUID.randomUUID().toString());r.setActionType(action);r.setPayload(payload);return r;}
 }

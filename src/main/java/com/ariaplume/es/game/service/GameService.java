@@ -39,6 +39,10 @@ public interface GameService {
     List<AvailableActionVO> getAvailableActions(Long gameId, Long playerId, String authorizationHeader);
 
     List<MapCellVO> getMovableCells(Long gameId, Long playerId, String authorizationHeader);
+    default List<MapCellVO> getMovableCells(Long gameId,Long playerId,String authorizationHeader,String actionType){
+        if(!"MOVE_ONE_STEP".equals(actionType))throw new com.ariaplume.es.common.exception.BusinessException(com.ariaplume.es.common.enums.ErrorCode.PARAM_INVALID);
+        return getMovableCells(gameId,playerId,authorizationHeader);
+    }
 
     PlayerViewResponse updatePlayerConnection(Long gameId, Long playerId, Boolean connected, String authorizationHeader);
     PlayerViewResponse updatePlayerConnection(Long gameId, Long playerId, Boolean connected, com.ariaplume.es.game.dto.PlayerConnectionRequest request, String authorizationHeader);

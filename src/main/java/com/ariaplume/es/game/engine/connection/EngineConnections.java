@@ -15,6 +15,7 @@ import static com.ariaplume.es.game.engine.EngineStore.*;
 
 @Service
 public class EngineConnections {
+    @org.springframework.beans.factory.annotation.Autowired private com.ariaplume.es.game.publicoperation.GamePublicOperations publicOperations;
     private final EngineStore store;private final EngineFacts facts;private final EnginePendingVersions versions;
     private final QuestRewardItemEventService events;private final Clock clock;private final EngineConnectionPolicy policy;
     public EngineConnections(EngineStore store,EngineFacts facts,EnginePendingVersions versions,QuestRewardItemEventService events,
@@ -72,6 +73,7 @@ public class EngineConnections {
         try(var scope=GameOperationEventScope.open(game,"CONNECTION:"+game+":"+version,"CONNECTION_STATE_CHANGED","SYSTEM",null)){
             var metadata=new LinkedHashMap<String,Object>();metadata.put("reason",reason);if(disconnected!=null)metadata.put("disconnectedAt",disconnected.toString());
             facts.event(game,player,online?"PLAYER_CONNECTED":"PLAYER_DISCONNECTED","PLAYER",player,"CONNECTION",null,"SUCCESS","CONNECTION",online?1:-1,metadata);events.flush(scope);
+            publicOperations.capture(game,player,"CONNECTION_CHANGED","SYSTEM",null,null);
         }
     }
     public boolean fallbackDue(Map<String,Object> player){return n(player,"is_connected")==0 && time(player.get("disconnected_at"))!=null && !time(player.get("disconnected_at")).plusSeconds(policy.reconnectSeconds).isAfter(now());}

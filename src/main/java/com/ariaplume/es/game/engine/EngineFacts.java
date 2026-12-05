@@ -24,7 +24,7 @@ public class EngineFacts {
         if(scope==null)throw new IllegalStateException("新引擎事实缺少原操作身份");
         var p=store.player(gameId,playerId);var cell=store.config(gameId,ResourceKind.CELL,n(p,"current_cell_id"));
         var metadata=new LinkedHashMap<String,Object>(details);
-        // 历史地点取事实发生时的副本，不在延后消费时重读当前地点。
+        // 历史地点记录事实发生时的公共格子与标签，不在延后消费时重读当前地点。
         metadata.put("cellId",n(p,"current_cell_id"));metadata.put("cellTags",s(cell,"interaction_tags"));
         metadata.put("personalTurnNo",n(store.clock(gameId,playerId),"personal_turn_no"));
         metadata.put("effectiveAttributes",attributes.calculate(gameId,playerId).highest());

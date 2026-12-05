@@ -15,7 +15,6 @@ import com.ariaplume.es.rule.check.vo.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
-import java.security.SecureRandom;
 import java.util.*;
 import static com.ariaplume.es.game.engine.EngineStore.*;
 
@@ -27,6 +26,8 @@ public class EngineCheckFacade {
     private final EnginePendingVersions versions;
     private final EngineRerolls rerolls;private final EngineCheckContext context;
     private final com.ariaplume.es.game.engine.quest.EngineQuests quests;
+    @org.springframework.beans.factory.annotation.Autowired private EngineServerDice serverDice;
+    @org.springframework.beans.factory.annotation.Autowired private com.ariaplume.es.game.publicoperation.GamePublicOperations publicOperations;
     public EngineCheckFacade(EngineStore store,EngineQueries queries,GameSessionMapper sessions,PendingGameCheckMapper pending,
                              GameRequestIdempotencyService dedup,EngineChecks checks,EngineFacts facts,QuestRewardItemEventService events,EnginePhases phases,EnginePendingVersions versions,EngineRerolls rerolls,EngineCheckContext context,com.ariaplume.es.game.engine.quest.EngineQuests quests) {
         this.store=store;this.queries=queries;this.sessions=sessions;this.pending=pending;this.dedup=dedup;this.checks=checks;this.facts=facts;this.events=events;this.phases=phases;this.versions=versions;
@@ -38,32 +39,91 @@ public class EngineCheckFacade {
         // 查询保持只读，损坏快照交由后台维护，不在 GET 里扣费或取消。
         return check==null?null:rerolls.view(check);
     }
+    @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Map<String,Object> preview(long game,String action,Long quest,Long instance,Long target,String attribute,String auth){
+        long player=queries.authorize(game,auth);
+        if(!EngineAdmission.serverDice(store.state(game)))throw new BusinessException(ErrorCode.CHECK_PROTOCOL_MISMATCH);
+        var capability=queries.actions(game,player).stream().filter(a->a.getActionType().equals(action)).findFirst().orElseThrow(()->new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE));
+        try{
+            var result=checks.preview(game,player,action,quest,instance,target,attribute);
+            if(!Boolean.TRUE.equals(capability.getAvailable())){result.put("canStart",false);result.put("unavailableReasonCode","ACTION_NOT_AVAILABLE");result.put("unavailableReason",capability.getReason());}
+            result.put("stateVersion",n(store.one("SELECT state_version FROM game_session WHERE id=?",game),"state_version"));return result;
+        }catch(BusinessException rejected){return new LinkedHashMap<>(Map.of("canStart",false,"unavailableReasonCode",rejected.getErrorCode().getCode(),"unavailableReason",rejected.getMessage(),"actionType",action,"diceProtocol",EngineServerDice.PROTOCOL));}
+    }
     @Transactional
     public CheckRollResponse roll(long gameId,long checkId,SubmitCheckRollRequest request,String authorization) {
+        return settle(gameId,checkId,request,authorization,false);
+    }
+    @Transactional
+    public CheckRollResponse confirm(long gameId,long checkId,com.ariaplume.es.rule.check.dto.ServerDiceRequest input,String authorization){
+        var request=new SubmitCheckRollRequest();request.setRequestId(input.requestId());request.setStateVersion(input.stateVersion());request.setAuthorizationRound(input.authorizationRound());
+        return settle(gameId,checkId,request,authorization,true);
+    }
+    private CheckRollResponse settle(long gameId,long checkId,SubmitCheckRollRequest request,String authorization,boolean server) {
         if(sessions.selectByIdForUpdate(gameId)==null)throw new BusinessException(ErrorCode.GAME_NOT_FOUND);
         long player=queries.authorize(gameId,authorization);var check=pending.selectByIdForUpdate(checkId);
         if(check==null || !Objects.equals(check.getGameId(),gameId))throw new BusinessException(ErrorCode.CHECK_NOT_FOUND);
         if(!Objects.equals(check.getPlayerId(),player))throw new BusinessException(ErrorCode.AUTH_PERMISSION_DENIED);
         if(EngineAdmission.activeDice(store.state(gameId)) && (request.getRequestId()==null || request.getRequestId().isBlank()))throw new BusinessException(ErrorCode.PARAM_INVALID,"最终投骰必须提供requestId");
         request.setRequestId(dedup.normalizeRequestId(request.getRequestId()));
-        var record=dedup.begin(gameId,player,request.getRequestId(),"CHECK_ROLL",dedup.hash(new Fingerprint(checkId,request)));
+        var record=dedup.begin(gameId,player,request.getRequestId(),server?"CHECK_CONFIRM":"CHECK_ROLL",dedup.hash(new Fingerprint(checkId,request)));
         if("COMPLETED".equals(record.getStatus()))return dedup.replay(record,CheckRollResponse.class);
+        if(server!=EngineServerDice.enabled(check))throw new BusinessException(ErrorCode.CHECK_PROTOCOL_MISMATCH);
+        if(server){
+            checks.validate(check);
+            if(!Objects.equals(request.getStateVersion(),check.getStateVersion()))throw new BusinessException(ErrorCode.GAME_STATE_VERSION_EXPIRED);
+            if(!Objects.equals(request.getAuthorizationRound(),check.getAuthorizationRound()))throw new BusinessException(ErrorCode.CHECK_AUTHORIZATION_EXPIRED);
+            if(EngineServerDice.current(check).isEmpty())throw new BusinessException(ErrorCode.CHECK_DICE_NOT_GENERATED);
+            request.setDice((int)n(EngineServerDice.current(check),"rawDice"));
+        }
         if(request.getDice()==null || request.getDice()<1 || request.getDice()>6)throw new BusinessException(ErrorCode.PARAM_INVALID,"骰点必须是1到6的整数");
         if(!Objects.equals(request.getStateVersion(),check.getStateVersion()))throw new BusinessException(ErrorCode.GAME_STATE_VERSION_EXPIRED);
-        boolean active=EngineAdmission.activeDice(store.state(gameId));
+        boolean active=EngineAdmission.activeDice(store.state(gameId)) || "FOREST_MOVE".equals(check.getBusinessType());
         if(active && !Objects.equals(request.getAuthorizationRound(),check.getAuthorizationRound()))throw new BusinessException(ErrorCode.CHECK_AUTHORIZATION_EXPIRED);
         try(var scope=GameOperationEventScope.open(gameId,request.getRequestId(),check.getActionType(),"PLAYER",check.getUserId())) {
+            publicOperations.bindCheck(gameId,player,checkId);
             var settled=checks.finish(check,request.getDice(),false);var result=settled.checkResult();events.flush(scope);phases.resume(gameId);events.flush(scope);
-            String message="PARTNER_RECRUIT".equals(check.getBusinessType())?(settled.partnerOfferId()==null?"招募判定已完成，当前没有可抽取的伙伴卡。":"招募判定已完成，请处理实际抽出的伙伴候选。") : "WORK".equals(check.getBusinessType())?(result.getSuccess()?"打工判定成功，收入已结算。":"打工判定失败，没有打工收入。"):(result.getSuccess()?"任务判定成功。":"任务判定失败，可在满足原费用时重试。");
-            var updates=new ArrayList<>(scope.questUpdates());
+            String message=settled.movement()!=null?("MOVED".equals(settled.movement().getMovementOutcome())?"森林方向骰已结算，已移动到实际落点。":"森林偏移方向无法通行，留在原地，已消耗1行动值。"):
+                    "PARTNER_RECRUIT".equals(check.getBusinessType())?(settled.partnerOfferId()==null?"招募判定已完成，当前没有可抽取的伙伴卡。":"招募判定已完成，请处理实际抽出的伙伴候选。") : "WORK".equals(check.getBusinessType())?(result.getSuccess()?"打工判定成功，收入已结算。":"打工判定失败，没有打工收入。"):(result.getSuccess()?"任务判定成功。":"任务判定失败，可在满足原费用时重试。");
+            var snapshots=new LinkedHashMap<Long,com.ariaplume.es.quest.vo.QuestUpdateVO>();
+            for(var update:scope.questUpdates())snapshots.put(update.getPlayerQuestId(),quests.snapshot(gameId,player,update.getPlayerQuestId()));
+            var updates=new ArrayList<>(snapshots.values());
             // 049失败也返回三项真实目标；仅补展示快照，不再次消费事件或结算。
             if("V2_QUEST".equals(check.getSourceType()) && com.ariaplume.es.game.engine.resource.EngineAttributeQuestRules.supports(store.admitted(gameId,com.ariaplume.es.game.engine.resource.ResourceKind.QUEST,check.getQuestId()))
                     && updates.stream().noneMatch(u->Objects.equals(u.getPlayerQuestId(),check.getPlayerQuestId())))updates.add(quests.snapshot(gameId,player,check.getPlayerQuestId()));
-            var response=new CheckRollResponse(rerolls.view(check),request.getDice(),result.getDice(),result,updates,queries.view(gameId,player),message,false);
+            var movement=settled.movement();
+            if(movement!=null){var latest=store.player(gameId,player);movement.refreshBalances((int)n(latest,"current_speed_points"),(int)n(latest,"coins"));}
+            var response=new CheckRollResponse(rerolls.view(check),request.getDice(),check.getEffectiveDice(),result,updates,queries.view(gameId,player),message,false);
+            response.setMovement(movement);
             var work=settled.workResult();
             if(work!=null)work=new com.ariaplume.es.work.vo.WorkResultVO(check.getSocialCost(),(int)n(store.player(gameId,player),"current_social_points"),work.getRewardCoins(),(int)n(store.player(gameId,player),"coins"),result,false);
             response.setBusinessResults(work,settled.partnerOfferId());
-            var logs=new ArrayList<>(scope.logs());logs.add(message);response.setLogs(logs);
+            if(server)response.setPendingRewardsCreated(store.rows("SELECT * FROM game_pending_reward WHERE game_id=? AND player_id=? AND source_operation_id=? AND status='PENDING' ORDER BY queue_seq,id",gameId,player,scope.operationId()).stream().map(row->{
+                var summary=new LinkedHashMap<String,Object>();summary.put("rewardId",n(row,"id"));summary.put("kind",s(row,"kind"));summary.put("sourceType",s(row,"source_type"));summary.put("sourceId",row.get("source_id"));summary.put("claimCount",1);return (Map<String,Object>)summary;
+            }).toList());
+            var logs=new ArrayList<>(scope.logs());logs.add(message);for(var draw:scope.deckDraws(player))if(draw.shortage())logs.add(draw.message());response.setLogs(logs);
+            if(EngineAdmission.deckLifecycle(store.state(gameId)))response.setDeckDraws(scope.deckDraws(player));
+            publicOperations.capture(gameId,player,"CHECK_RESOLVED","PLAYER",checkId,response);
+            response.getPlayerViewState().getEngineState().put("publicOperation",publicOperations.marker(gameId));
+            dedup.complete(record,response);return response;
+        }
+    }
+    @Transactional
+    public PendingCheckVO draw(long gameId,long checkId,com.ariaplume.es.rule.check.dto.ServerDiceRequest request,String authorization){
+        if(sessions.selectByIdForUpdate(gameId)==null)throw new BusinessException(ErrorCode.GAME_NOT_FOUND);
+        long player=queries.authorize(gameId,authorization);var check=pending.selectByIdForUpdate(checkId);
+        if(check==null || !Objects.equals(check.getGameId(),gameId))throw new BusinessException(ErrorCode.CHECK_NOT_FOUND);
+        if(!Objects.equals(check.getPlayerId(),player))throw new BusinessException(ErrorCode.AUTH_PERMISSION_DENIED);
+        String id=dedup.normalizeRequestId(request.requestId());
+        var record=dedup.begin(gameId,player,id,"CHECK_DRAW",dedup.hash(new ServerFingerprint(checkId,request)));
+        if("COMPLETED".equals(record.getStatus()))return dedup.replay(record,PendingCheckVO.class);
+        if(!EngineServerDice.enabled(check))throw new BusinessException(ErrorCode.CHECK_PROTOCOL_MISMATCH);
+        if(!Objects.equals(check.getStateVersion(),request.stateVersion()))throw new BusinessException(ErrorCode.GAME_STATE_VERSION_EXPIRED);
+        if(!Objects.equals(check.getAuthorizationRound(),request.authorizationRound()))throw new BusinessException(ErrorCode.CHECK_AUTHORIZATION_EXPIRED);
+        checks.validate(check);
+        try(var scope=GameOperationEventScope.open(gameId,id,check.getActionType(),"PLAYER",check.getUserId())){
+            boolean generated=serverDice.draw(check,true);events.flush(scope);var response=rerolls.view(check);
+            if(generated)publicOperations.capture(gameId,player,"DICE_GENERATED","PLAYER",checkId,null);
             dedup.complete(record,response);return response;
         }
     }
@@ -78,7 +138,8 @@ public class EngineCheckFacade {
         if("COMPLETED".equals(record.getStatus()))return dedup.replay(record,PendingCheckVO.class);
         if(request.stateVersion()==null || request.authorizationRound()==null)throw new BusinessException(ErrorCode.PARAM_INVALID);
         try(var scope=GameOperationEventScope.open(gameId,id,check.getActionType(),"PLAYER",check.getUserId())) {
-            rerolls.authorize(check,request.stateVersion(),request.authorizationRound());events.flush(scope);
+            var authorizationSource=rerolls.authorize(check,request.stateVersion(),request.authorizationRound());events.flush(scope);
+            publicOperations.capture(gameId,player,"REROLL_AUTHORIZED","PLAYER",checkId,Map.of("socialSpent",authorizationSource.socialSpent(),"skill",Map.of("skill_effect_id",authorizationSource.effectId(),"skill_name",authorizationSource.skillName())));
             var response=rerolls.view(check);dedup.complete(record,response);return response;
         }
     }
@@ -96,7 +157,9 @@ public class EngineCheckFacade {
         }
         String operation="fallback-check-"+checkId+"-"+check.getAttemptNo();
         try(var scope=GameOperationEventScope.open(check.getGameId(),operation,check.getActionType(),"SYSTEM",null)) {
-            checks.finish(check,new SecureRandom().nextInt(6)+1,true);events.flush(scope);phases.resume(check.getGameId());events.flush(scope);
+            publicOperations.bindCheck(check.getGameId(),check.getPlayerId(),checkId);
+            var settled=checks.finish(check,serverDice.fallback(check),true);events.flush(scope);phases.resume(check.getGameId());events.flush(scope);
+            publicOperations.capture(check.getGameId(),check.getPlayerId(),"SYSTEM_TERMINAL","SYSTEM",checkId,settled);
         }
     }
     private void cancel(PendingGameCheck check,String reason) {
@@ -106,6 +169,7 @@ public class EngineCheckFacade {
         if(pending.cancelWithReason(check.getId(),version,operation,reason)!=1)throw new BusinessException(ErrorCode.CHECK_STATE_CONFLICT);
         try(var scope=GameOperationEventScope.open(game,operation,"CANCEL_PENDING_CHECK","SYSTEM",null)) {
             facts.event(game,check.getPlayerId(),"CHECK_CANCELLED","PENDING_CHECK",check.getId(),"CHECK",check.getId(),"CANCELLED",null,null,Map.of("reason",reason));events.flush(scope);
+            publicOperations.capture(game,check.getPlayerId(),"CHECK_CANCELLED","SYSTEM",check.getId(),Map.of("cancellationReason",reason));
         }
     }
     private String damage(PendingGameCheck c) {
@@ -113,4 +177,5 @@ public class EngineCheckFacade {
     }
     private record Fingerprint(long checkId,SubmitCheckRollRequest request) { }
     private record RerollFingerprint(long checkId,com.ariaplume.es.rule.check.dto.RequestCheckReroll request) { }
+    private record ServerFingerprint(long checkId,com.ariaplume.es.rule.check.dto.ServerDiceRequest request) { }
 }

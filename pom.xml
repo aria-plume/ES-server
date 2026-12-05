@@ -101,6 +101,8 @@
                         <spring.datasource.username>sa</spring.datasource.username>
                         <spring.datasource.password></spring.datasource.password>
                         <spring.sql.init.mode>never</spring.sql.init.mode>
+                        <es.engine.map-id>900001</es.engine.map-id>
+                        <es.engine.batch>CORE_9_PUBLIC_SHOP</es.engine.batch>
                         <es.engine.initial-delay-ms>3600000</es.engine.initial-delay-ms>
                         <es.room.character-selection.initial-delay-ms>3600000</es.room.character-selection.initial-delay-ms>
                         <es.game.pending-check.initial-delay-ms>3600000</es.game.pending-check.initial-delay-ms>

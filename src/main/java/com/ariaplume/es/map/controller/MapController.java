@@ -13,9 +13,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class MapController {
 
     private final MapService mapService;
+    private final com.ariaplume.es.game.engine.EngineQueries queries;
 
-    public MapController(MapService mapService) {
+    public MapController(MapService mapService,com.ariaplume.es.game.engine.EngineQueries queries) {
         this.mapService = mapService;
+        this.queries = queries;
     }
 
     @GetMapping("/api/v1/maps/main")
@@ -24,8 +26,10 @@ public class MapController {
     }
 
     @GetMapping("/api/v1/games/{gameId}/map")
-    public Result<MapResponse> getGameMap(@PathVariable Long gameId) {
-        return Result.success(mapService.getGameMap(gameId));
+    public Result<MapResponse> getGameMap(@PathVariable Long gameId,
+            @RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
+        queries.authorize(gameId,authorizationHeader);
+        return Result.success(queries.map(gameId));
     }
 
     @GetMapping("/api/v1/games/{gameId}/cells/{cellId}")

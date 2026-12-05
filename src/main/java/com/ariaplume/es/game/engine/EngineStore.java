@@ -17,8 +17,12 @@ import java.util.*;
 public class EngineStore {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final JdbcTemplate jdbc;
+    private final com.ariaplume.es.map.mapper.MapCellMapper cells;
+    private final com.ariaplume.es.map.mapper.MapEdgeMapper edges;
 
-    public EngineStore(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public EngineStore(JdbcTemplate jdbc,com.ariaplume.es.map.mapper.MapCellMapper cells,com.ariaplume.es.map.mapper.MapEdgeMapper edges) {
+        this.jdbc = jdbc;this.cells=cells;this.edges=edges;
+    }
     public JdbcTemplate jdbc() { return jdbc; }
     public List<Map<String,Object>> rows(String sql, Object... args) { return jdbc.queryForList(sql, args); }
     public Map<String,Object> one(String sql, Object... args) {
@@ -62,11 +66,17 @@ public class EngineStore {
         return !rows("SELECT game_id FROM game_engine_state WHERE game_id=? AND engine_version=?", gameId, EngineAdmission.ENGINE).isEmpty();
     }
     public Map<String,Object> config(long gameId, ResourceKind kind, long logicalId) {
+        if(publicMap(gameId,kind)){
+            var row=configs(gameId,kind,false).stream().filter(c->n(c,"id")==logicalId).findFirst().orElse(null);
+            if(row==null)throw new BusinessException(ErrorCode.PARAM_INVALID,"格子或道路不属于本局地图");
+            return row;
+        }
         var row = optional("SELECT config_json FROM " + kind.table + " WHERE game_id=? AND source_id=?", gameId, logicalId);
         if (row == null) throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING, kind + ":" + logicalId);
         return object(row.get("config_json"));
     }
     public Map<String,Object> admitted(long gameId, ResourceKind kind, long logicalId) {
+        if(publicMap(gameId,kind))return config(gameId,kind,logicalId);
         var row = optional("SELECT admitted FROM " + kind.table + " WHERE game_id=? AND source_id=?", gameId, logicalId);
         if (row == null) throw new BusinessException(ErrorCode.GAME_SNAPSHOT_MISSING, kind + ":" + logicalId);
         if (n(row, "admitted") != 1) throw new BusinessException(ErrorCode.GAME_RESOURCE_NOT_ADMITTED, kind + ":" + logicalId);
@@ -95,8 +105,29 @@ public class EngineStore {
         return config;
     }
     public List<Map<String,Object>> configs(long gameId, ResourceKind kind, boolean onlyAdmitted) {
+        if(kind==ResourceKind.CELL)return cells.selectByMapId(mapId(gameId)).stream().map(EngineStore::mapCell).toList();
+        if(kind==ResourceKind.EDGE)return edges.selectByMapId(mapId(gameId)).stream().map(EngineStore::mapEdge).toList();
         return rows("SELECT config_json FROM " + kind.table + " WHERE game_id=?" + (onlyAdmitted ? " AND admitted=1" : "")
                 + " ORDER BY source_id", gameId).stream().map(row -> object(row.get("config_json"))).toList();
+    }
+    private boolean publicMap(long gameId,ResourceKind kind){
+        return kind==ResourceKind.CELL || kind==ResourceKind.EDGE;
+    }
+    private long mapId(long gameId){
+        var session=optional("SELECT map_config_id FROM game_session WHERE id=?",gameId);
+        if(session==null)throw new BusinessException(ErrorCode.GAME_NOT_FOUND);
+        if(session.get("map_config_id")==null)throw new BusinessException(ErrorCode.MAP_CONFIG_MISSING);
+        return n(session,"map_config_id");
+    }
+    public static Map<String,Object> mapCell(com.ariaplume.es.map.entity.MapCell cell){
+        var row=new LinkedHashMap<String,Object>();row.put("id",cell.getId());row.put("map_id",cell.getMapId());
+        row.put("cell_code",cell.getCellCode());row.put("cell_name",cell.getCellName());row.put("q",cell.getQ());row.put("r",cell.getR());
+        row.put("interaction_tags",cell.getInteractionTags());return row;
+    }
+    public static Map<String,Object> mapEdge(com.ariaplume.es.map.entity.MapEdge edge){
+        var row=new LinkedHashMap<String,Object>();row.put("id",edge.getId());row.put("map_id",edge.getMapId());
+        row.put("from_cell_id",edge.getFromCellId());row.put("to_cell_id",edge.getToCellId());row.put("edge_type",edge.getEdgeType());
+        row.put("passable",edge.getPassable());row.put("required_ability",edge.getRequiredAbility());row.put("required_item_id",edge.getRequiredItemId());return row;
     }
     public Map<String,Object> player(long gameId, long playerId) {
         var p = optional("SELECT * FROM game_player WHERE game_id=? AND id=?", gameId, playerId);

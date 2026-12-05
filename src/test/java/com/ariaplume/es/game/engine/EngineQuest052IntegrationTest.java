@@ -63,9 +63,7 @@ class EngineQuest052IntegrationTest {
         return room;
     }
     void accept() {
-        store.jdbc().update("UPDATE game_quest_deck SET status='DECK' WHERE game_id=? AND status='OFFER'",game);
-        store.jdbc().update("DELETE FROM player_quest_offer WHERE game_id=?",game);
-        store.jdbc().update("UPDATE game_quest_deck SET deck_position=-1 WHERE game_id=? AND quest_id=?",game,quest);decks.replenishQuests(game);
+        scope("ISOLATED_OFFER",()->EngineTestDatabase.offerFixture(store,decks,game,quest));
         act("ACCEPT_QUEST",Map.of("questId",quest));instance=n(store.one("SELECT id FROM player_quest WHERE game_id=? AND quest_id=?",game,quest),"id");
     }
     void market(){store.jdbc().update("UPDATE game_player SET current_cell_id=90000102 WHERE id=?",first);}
@@ -77,15 +75,18 @@ class EngineQuest052IntegrationTest {
     void prepareShelf(int... prices) {
         // 仅隔离测试确定性摆放现有真实牌，不改变正式标价或玩家任务进度。
         store.jdbc().update("DELETE FROM shop_shelf WHERE game_id=?",game);
-        store.jdbc().update("UPDATE game_item_card SET card_status='DECK',owner_player_id=NULL,shop_shelf_id=NULL,player_item_id=NULL WHERE game_id=?",game);
+        store.jdbc().update("UPDATE game_item_card SET card_status='DECK',deck_position=NULL,owner_player_id=NULL,shop_shelf_id=NULL,player_item_id=NULL WHERE game_id=? AND card_status IN('DECK','SHELF')",game);
         for(int i=0;i<prices.length;i++) {
             final int price=prices[i];var card=store.rows("SELECT * FROM game_item_card WHERE game_id=? AND card_status='DECK' ORDER BY id",game).stream().filter(c->n(store.config(game,ResourceKind.ITEM,n(c,"item_id")),"buy_price")==price).findFirst().orElseThrow();
-            long shelf=store.insert("INSERT INTO shop_shelf(game_id,cell_id,slot_no,item_id,item_card_id) VALUES(?,90000102,?,?,?)",game,i+1,n(card,"item_id"),n(card,"id"));
+            long shelf=store.insert("INSERT INTO shop_shelf(game_id,cell_id,slot_no,item_id,item_card_id) VALUES(?,?,?,?,?)",game,EngineAdmission.publicShop(store.state(game))?null:90000102L,i+1,n(card,"item_id"),n(card,"id"));
             store.changed("UPDATE game_item_card SET card_status='SHELF',shop_shelf_id=? WHERE id=?",shelf,n(card,"id"));
         }
+        var remaining=store.rows("SELECT id FROM game_item_card WHERE game_id=? AND card_status='DECK' ORDER BY id",game);
+        for(int i=0;i<remaining.size();i++)store.changed("UPDATE game_item_card SET deck_position=? WHERE id=?",i,n(remaining.get(i),"id"));
     }
     com.ariaplume.es.game.vo.GameActionResponse buy(int price){return act("SHOP_BUY_ITEM",Map.of("shelfSlotId",shelf(price)));}
     QuestUpdateVO snapshot(){return quests.snapshot(game,first,instance);}
+    com.ariaplume.es.game.vo.GameActionResponse claim(){assertEquals("READY_TO_SUBMIT",snapshot().getStatus());return act("SUBMIT_QUEST",Map.of("playerQuestId",instance));}
     void scope(String action,Runnable run) {new TransactionTemplate(transactions).executeWithoutResult(tx->{try(var scope=GameOperationEventScope.open(game,UUID.randomUUID().toString(),action,"PLAYER",n(store.player(game,first),"user_id"))){run.run();events.flush(scope);}});}
     long count(String table){return n(store.one("SELECT COUNT(*) c FROM "+table+" WHERE game_id=?",game),"c");}
 
@@ -94,7 +95,7 @@ class EngineQuest052IntegrationTest {
         assertEquals(2,buy(2).getQuestUpdates().get(0).getProgress());
         var partial=snapshot().getObjectives().get(0);assertEquals("金币",partial.unit());assertEquals(5,partial.requiredValue());assertFalse(partial.completed());
         assertEquals(4,buy(2).getQuestUpdates().get(0).getProgress());
-        var response=buy(1);assertEquals("COMPLETED",snapshot().getStatus());assertEquals(5,snapshot().getProgress());
+        var response=buy(1);assertEquals("READY_TO_SUBMIT",snapshot().getStatus());response=claim();assertEquals("COMPLETED",snapshot().getStatus());assertEquals(5,snapshot().getProgress());
         assertEquals(3,n(store.player(game,first),"prestige"));assertEquals(25,n(store.player(game,first),"coins"));
         assertEquals(3,rewards.itemCount(game,first));assertNotNull(rewards.head(game));
         assertFalse((Boolean)queries.rewardView(game,first).get("canExecute"));assertTrue((Boolean)queries.rewardView(game,first).get("canAbandon"));
@@ -107,7 +108,7 @@ class EngineQuest052IntegrationTest {
     @Test void singleOvershootUsesActualSpendButCapsDisplayAndClaimPublishesOnce() {
         accept();market();prepareShelf(2,2,1);
         scope("SHOP_BUY_ITEM",()->facts.resource(game,first,"COINS",-4,"SHOP_BUY",identity()));
-        var response=buy(2);assertEquals(5,snapshot().getProgress());assertEquals(3,n(store.player(game,first),"prestige"));
+        var response=buy(2);claim();assertEquals(5,snapshot().getProgress());assertEquals(3,n(store.player(game,first),"prestige"));
         assertEquals(1,rewards.itemCount(game,first));var head=rewards.head(game);
         act("RESOLVE_TURN_START_EFFECT",Map.of("rewardId",n(head,"id"),"cardId",n(objects(head.get("candidates_json")).get(0),"cardId")));
         assertEquals(2,rewards.itemCount(game,first));buy(1);assertEquals(3,n(store.player(game,first),"prestige"));
@@ -118,7 +119,7 @@ class EngineQuest052IntegrationTest {
         accept();market();prepareShelf(2,2,1);buy(2);
         act("MOVE_ONE_STEP",Map.of("targetCellId",90000101L));assertEquals(2,snapshot().getProgress());assertFalse(snapshot().getConditions().get(0).satisfied());
         act("END_TURN",Map.of());var other=request("END_TURN",Map.of());other.setPlayerId(second);games.submitAction(game,other,"second");
-        assertEquals(first,n(store.state(game),"current_player_id"));act("MOVE_ONE_STEP",Map.of("targetCellId",90000102L));buy(2);buy(1);assertEquals("COMPLETED",snapshot().getStatus());
+        assertEquals(first,n(store.state(game),"current_player_id"));act("MOVE_ONE_STEP",Map.of("targetCellId",90000102L));buy(2);buy(1);claim();assertEquals("COMPLETED",snapshot().getStatus());
     }
     @Test void preAcceptPlayerAndOtherSourcesAreExcluded() {
         market();prepareShelf(2,2,1);buy(2);store.jdbc().update("UPDATE game_player SET current_cell_id=90000101 WHERE id=?",first);accept();market();
@@ -126,21 +127,26 @@ class EngineQuest052IntegrationTest {
         for(String source:List.of("SHOP_SELL","RAILWAY","QUEST_PAY","PARTNER_RECRUIT","SHOP_REFRESH"))scope("SHOP_BUY_ITEM",()->facts.resource(game,first,"COINS",-1,source,identity()));
         scope("SHOP_BUY_ITEM",()->facts.resource(game,first,"COINS",2,"SHOP_BUY",identity()));
         scope("SHOP_BUY_ITEM",()->facts.resource(game,first,"COINS",0,"SHOP_BUY",identity()));assertEquals(0,snapshot().getProgress());
-        var cell=store.config(game,ResourceKind.CELL,90000102);var wrong=new LinkedHashMap<>(cell);wrong.put("interaction_tags","SHOP");
-        store.jdbc().update("UPDATE game_copy_cell SET config_json=? WHERE game_id=? AND source_id=90000102",json(wrong),game);
-        // 保留另一处合法水晶集市副本，使本测试仅核对事件发生地点，不把整局配置改坏。
-        var alternate=store.config(game,ResourceKind.CELL,90000108);alternate.put("interaction_tags","SHOP,CRYSTAL_MARKET");
-        store.jdbc().update("UPDATE game_copy_cell SET config_json=? WHERE game_id=? AND source_id=90000108",json(alternate),game);
-        buy(2);assertEquals(0,snapshot().getProgress());
+        var cell=store.config(game,ResourceKind.CELL,90000102);var alternate=store.config(game,ResourceKind.CELL,90000108);
+        // 公共地图语义下只改本测试的隔离模板，退出时恢复全部标签。
+        try{
+            store.jdbc().update("UPDATE map_cell SET interaction_tags='SHOP' WHERE id=90000102");
+            store.jdbc().update("UPDATE map_cell SET interaction_tags='SHOP,CRYSTAL_MARKET' WHERE id=90000108");
+            buy(2);assertEquals(0,snapshot().getProgress());
+        }finally{
+            store.jdbc().update("UPDATE map_cell SET interaction_tags=? WHERE id=90000102",cell.get("interaction_tags"));
+            store.jdbc().update("UPDATE map_cell SET interaction_tags=? WHERE id=90000108",alternate.get("interaction_tags"));
+        }
     }
     @Test void earlierBufferedSpendCannotCountForQuestAcceptedLaterInSameOperation() {
-        store.jdbc().update("UPDATE game_quest_deck SET status='DECK' WHERE game_id=? AND status='OFFER'",game);
-        store.jdbc().update("DELETE FROM player_quest_offer WHERE game_id=?",game);store.jdbc().update("UPDATE game_quest_deck SET deck_position=-1 WHERE game_id=? AND quest_id=?",game,quest);decks.replenishQuests(game);
-        market();var cell=store.config(game,ResourceKind.CELL,90000102);cell.put("interaction_tags","SHOP,CRYSTAL_MARKET,CITY_HALL");
-        store.jdbc().update("UPDATE game_copy_cell SET config_json=? WHERE game_id=? AND source_id=90000102",json(cell),game);
-        scope("SHOP_BUY_ITEM",()->{facts.resource(game,first,"COINS",-2,"SHOP_BUY",identity());quests.accept(game,first,quest);});
-        instance=n(store.one("SELECT id FROM player_quest WHERE game_id=? AND quest_id=?",game,quest),"id");assertEquals(0,snapshot().getProgress());
-        prepareShelf(2,2,1);buy(2);assertEquals(2,snapshot().getProgress());
+        scope("ISOLATED_OFFER",()->EngineTestDatabase.offerFixture(store,decks,game,quest));
+        market();var cell=store.config(game,ResourceKind.CELL,90000102);
+        try{
+            store.jdbc().update("UPDATE map_cell SET interaction_tags='SHOP,CRYSTAL_MARKET,CITY_HALL' WHERE id=90000102");
+            scope("SHOP_BUY_ITEM",()->{facts.resource(game,first,"COINS",-2,"SHOP_BUY",identity());quests.accept(game,first,quest);});
+            instance=n(store.one("SELECT id FROM player_quest WHERE game_id=? AND quest_id=?",game,quest),"id");assertEquals(0,snapshot().getProgress());
+            prepareShelf(2,2,1);buy(2);assertEquals(2,snapshot().getProgress());
+        }finally{store.jdbc().update("UPDATE map_cell SET interaction_tags=? WHERE id=90000102",cell.get("interaction_tags"));}
     }
     @Test void actualZeroPricePurchaseDoesNotCountAndInsufficientCoinsLeavesNoFacts() {
         accept();market();var item=store.config(game,ResourceKind.ITEM,1013);item.put("buy_price",0);
@@ -189,7 +195,7 @@ class EngineQuest052IntegrationTest {
         accept();market();prepareShelf(2,2,1);buy(2);buy(2);var req=request("SHOP_BUY_ITEM",Map.of("shelfSlotId",shelf(1)));
         var pool=Executors.newFixedThreadPool(2);com.ariaplume.es.game.vo.GameActionResponse original;
         try {var a=pool.submit(()->games.submitAction(game,req,"first"));var b=pool.submit(()->games.submitAction(game,req,"first"));original=a.get(20,TimeUnit.SECONDS);assertEquals(json(original),json(b.get(20,TimeUnit.SECONDS)));}finally{pool.shutdownNow();}
-        long eventCount=count("game_event_log");assertEquals(json(original),json(games.submitAction(game,req,"first")));assertEquals(eventCount,count("game_event_log"));
+        claim();long eventCount=count("game_event_log");assertEquals(json(original),json(games.submitAction(game,req,"first")));assertEquals(eventCount,count("game_event_log"));
         assertEquals(3,n(store.player(game,first),"prestige"));assertEquals(25,n(store.player(game,first),"coins"));assertEquals(1,count("game_pending_reward"));
         req.setStateVersion(req.getStateVersion()+1);assertEquals(ErrorCode.REQUEST_ID_CONFLICT,assertThrows(BusinessException.class,()->games.submitAction(game,req,"first")).getErrorCode());
     }
@@ -203,10 +209,10 @@ class EngineQuest052IntegrationTest {
     @Test void lateCompletionEventFailureRollsBackEntirePurchaseRewardDeckAndLedger() {
         accept();market();prepareShelf(2,2,1);buy(2);buy(2);
         var req=request("SHOP_BUY_ITEM",Map.of("shelfSlotId",shelf(1)));var before=databaseSnapshot();String constraint="q052_fail_"+game;
-        store.jdbc().execute("ALTER TABLE game_event_log ADD CONSTRAINT "+constraint+" CHECK(game_id<>"+game+" OR event_type<>'QUEST_COMPLETED')");
+        store.jdbc().execute("ALTER TABLE game_event_log ADD CONSTRAINT "+constraint+" CHECK(game_id<>"+game+" OR event_type<>'QUEST_TARGETS_ACHIEVED')");
         try{assertThrows(RuntimeException.class,()->games.submitAction(game,req,"first"));}finally{store.jdbc().execute("ALTER TABLE game_event_log DROP CONSTRAINT "+constraint);}
         assertEquals(before,databaseSnapshot());assertTrue(store.rows("SELECT id FROM game_request_dedup WHERE game_id=? AND request_id=?",game,req.getRequestId()).isEmpty());
-        games.submitAction(game,req,"first");assertEquals("COMPLETED",snapshot().getStatus());
+        games.submitAction(game,req,"first");claim();assertEquals("COMPLETED",snapshot().getStatus());
     }
     String databaseSnapshot(){var data=new TreeMap<String,Object>();for(String table:List.of("game_player","game_session","game_item_card","player_item","shop_shelf","player_quest","game_quest_runtime","game_pending_reward","game_event_log","game_quest_deck","game_quest_discard"))data.put(table,store.rows("SELECT * FROM "+table+" WHERE "+(table.equals("game_session")?"id":"game_id")+"=? ORDER BY "+(table.equals("game_quest_runtime")?"player_quest_id":"id"),game).stream().map(r->{var m=new TreeMap<String,Object>();r.forEach((k,v)->m.put(k,v instanceof java.sql.Clob?text(v):v));return m;}).toList());
         data.put("objectives",store.rows("SELECT * FROM player_quest_objective_progress WHERE player_quest_id=? ORDER BY objective_id",instance));
@@ -215,7 +221,7 @@ class EngineQuest052IntegrationTest {
         accept();market();prepareShelf(2,2,1);
         long partner=n(store.one("SELECT source_id FROM game_copy_partner WHERE game_id=? AND logical_code='BIG_MAC'",game),"source_id");
         store.insert("INSERT INTO player_partner(game_id,player_id,partner_id,status) VALUES(?,?,?,'ACTIVE')",game,first,partner);
-        store.jdbc().update("UPDATE game_player SET prestige=17 WHERE id=?",first);buy(2);buy(2);var response=buy(1);
+        store.jdbc().update("UPDATE game_player SET prestige=17 WHERE id=?",first);buy(2);buy(2);buy(1);var response=claim();
         assertEquals(27,n(store.player(game,first),"coins"));assertEquals(20,n(store.player(game,first),"prestige"));assertEquals("RUNNING",s(store.one("SELECT status FROM game_session WHERE id=?",game),"status"));
         assertEquals(2,response.getQuestUpdates().get(0).getRewardCoins());assertEquals(1,store.rows("SELECT id FROM game_event_log WHERE game_id=? AND event_type='COINS_GAINED'",game).size());
         assertThrows(BusinessException.class,()->act("END_TURN",Map.of()));var head=rewards.head(game);act("RESOLVE_TURN_START_EFFECT",Map.of("rewardId",n(head,"id"),"abandon",true));
@@ -230,13 +236,13 @@ class EngineQuest052IntegrationTest {
     @Test void noItemDeckDoesNotFabricatePendingOrAcquired() {
         accept();market();prepareShelf(2,2,1);buy(2);buy(2);
         store.jdbc().update("UPDATE game_item_card SET card_status='PENDING' WHERE game_id=? AND card_status='DECK'",game);
-        buy(1);assertEquals("COMPLETED",snapshot().getStatus());assertNull(rewards.head(game));assertEquals(0,snapshot().getRewardItemCount());
+        buy(1);claim();assertEquals("COMPLETED",snapshot().getStatus());assertNull(rewards.head(game));assertEquals(0,snapshot().getRewardItemCount());
         assertEquals(3,rewards.itemCount(game,first));assertEquals(3,n(store.player(game,first),"prestige"));
     }
     @Test void frozenCopiesSurvivePublicConfigurationChangesAndRejectUnknownBatch() {
         accept();market();prepareShelf(2,2,1);var original=store.one("SELECT * FROM quest_config WHERE id=?",quest);
         store.jdbc().update("UPDATE quest_config SET target_count=42,reward_prestige=99 WHERE id=?",quest);
-        try{buy(2);buy(2);buy(1);assertEquals(5,snapshot().getProgress());assertEquals(3,n(store.player(game,first),"prestige"));}
+        try{buy(2);buy(2);buy(1);claim();assertEquals(5,snapshot().getProgress());assertEquals(3,n(store.player(game,first),"prestige"));}
         finally{store.jdbc().update("UPDATE quest_config SET target_count=?,reward_prestige=? WHERE id=?",n(original,"target_count"),n(original,"reward_prestige"),quest);}
         var manifest=EngineAdmission.manifest();manifest.put("batchId","UNKNOWN");store.jdbc().update("UPDATE game_engine_state SET batch_id='UNKNOWN',admission_json=? WHERE game_id=?",json(manifest),game);
         assertEquals(ErrorCode.GAME_ENGINE_INCOMPATIBLE,assertThrows(BusinessException.class,()->store.state(game)).getErrorCode());

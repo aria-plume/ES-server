@@ -16,6 +16,21 @@ public class MovementResultVO {
     private String actualTargetCellName;
     private Integer costSpeed;
     private Integer remainingSpeed;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Integer costCoins;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Integer coinsAfter;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String movementOutcome;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String stayReason;
+
+    public Integer getCostCoins(){return costCoins;}
+    public Integer getCoinsAfter(){return coinsAfter;}
+    public String getMovementOutcome(){return movementOutcome;}
+    public String getStayReason(){return stayReason;}
+    public void setSettlement(int cost,int coins,String outcome,String reason){costCoins=cost;coinsAfter=coins;movementOutcome=outcome;stayReason=reason;}
+    public void refreshBalances(int speed,int coins){remainingSpeed=speed;coinsAfter=coins;}
 
     public MovementResultVO(Long fromCellId,
                             Long requestedTargetCellId,

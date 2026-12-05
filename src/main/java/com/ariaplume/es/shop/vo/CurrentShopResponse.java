@@ -13,6 +13,20 @@ public class CurrentShopResponse {
     private Integer shelfSize;
     private List<ShopShelfItemVO> items;
     private List<ReservedShopItemVO> reservedItems;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String inventoryScope;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Long inventoryGameId;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Boolean accessAllowed;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Long stateVersion;
+
+    public CurrentShopResponse publicInventory(long gameId,Boolean accessAllowed,long stateVersion){this.inventoryScope="GAME";this.inventoryGameId=gameId;this.accessAllowed=accessAllowed;this.stateVersion=stateVersion;return this;}
+    public String getInventoryScope(){return inventoryScope;}
+    public Long getInventoryGameId(){return inventoryGameId;}
+    public Boolean getAccessAllowed(){return accessAllowed;}
+    public Long getStateVersion(){return stateVersion;}
 
     public CurrentShopResponse(Long cellId,
                                String cellName,

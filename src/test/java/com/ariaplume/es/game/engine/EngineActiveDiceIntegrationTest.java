@@ -33,6 +33,7 @@ class EngineActiveDiceIntegrationTest {
     @Autowired com.ariaplume.es.game.engine.turn.EngineMaintenance maintenance;
     @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     @Autowired com.ariaplume.es.game.idempotency.GameRequestIdempotencyService dedup;
+    @Autowired com.ariaplume.es.quest.event.QuestRewardItemEventService events;
     @MockitoBean CurrentUserProvider users;
     long game,first,second;
     @BeforeEach void start() {
@@ -51,14 +52,17 @@ class EngineActiveDiceIntegrationTest {
         assertEquals(0,n(store.one("SELECT progress FROM player_quest WHERE game_id=? AND quest_id=?",game,quest),"progress"));
         var req=rollBody(c,6);var result=checks.roll(game,c.getCheckId(),req,"first");
         assertTrue(result.getCheckResult().getSuccess());assertNotNull(result.getWorkResult());assertEquals(1,event("WORK_RESOLVED"));assertEquals(1,event("CHECK_RESOLVED"));
-        assertEquals("COMPLETED",s(store.one("SELECT status FROM player_quest WHERE game_id=? AND quest_id=?",game,quest),"status"));assertFalse(result.getQuestUpdates().isEmpty());
+        assertEquals("READY_TO_SUBMIT",s(store.one("SELECT status FROM player_quest WHERE game_id=? AND quest_id=?",game,quest),"status"));assertFalse(result.getQuestUpdates().isEmpty());
         long coins=n(store.player(game,first),"coins");assertEquals(json(result),json(checks.roll(game,c.getCheckId(),req,"first")));assertEquals(coins,n(store.player(game,first),"coins"));
         req.setRequestId(UUID.randomUUID().toString());assertThrows(BusinessException.class,()->checks.roll(game,c.getCheckId(),req,"first"));
     }
     @Test void recruiterDoesNotDrawBeforeFinalAndUsesRealFinalBand() {
         at("PARTNER_SUMMON",6);long deck=count("game_partner_card");var c=act("DRAW_PARTNER_OFFER",Map.of()).getPendingCheck();
         assertEquals("PARTNER_RECRUIT",c.getBusinessType());assertNull(c.getQuestId());assertNull(rewards.head(game));assertEquals(deck,count("game_partner_card"));assertEquals(0,event("PARTNER_OFFER_REVEALED"));
-        var settled=finish(c,6);assertNotNull(settled.getPartnerOfferId());assertEquals(Math.min(deck,4),objects(rewards.head(game).get("candidates_json")).size());assertEquals(4,n(store.player(game,first),"current_social_points"));
+        var settled=finish(c,6);assertNotNull(settled.getPartnerOfferId());
+        int finalValue=settled.getCheckResult().getFinalValue();
+        int expected=finalValue<=4?1:finalValue<=6?2:finalValue<=8?3:4;
+        assertEquals(Math.min(deck,expected),objects(rewards.head(game).get("candidates_json")).size());assertEquals(4,n(store.player(game,first),"current_social_points"));
     }
     @Test void noPartnerAndPendingPartnerCannotRerollOrChangeState() {
         var c=work();long v=version(),events=count("game_event_log");assertFalse(c.getCanReroll());
@@ -155,8 +159,10 @@ class EngineActiveDiceIntegrationTest {
         // 在任何行动前构造对应历史批次的隔离夹具，不把新批次货架伪装成旧局。
         EngineTestDatabase.retainQuestBatch(store,game,batch);
         store.jdbc().update("UPDATE game_engine_state SET batch_id=?,admission_json=? WHERE game_id=?",batch,json(EngineAdmission.manifest(batch)),game);
-        store.jdbc().update("DELETE FROM game_partner_card WHERE game_id=? AND partner_id=45",game);
-        store.jdbc().update("UPDATE game_copy_partner SET admitted=0 WHERE game_id=? AND source_id=45",game);
+        for(var p:store.configs(game,ResourceKind.PARTNER,false))if(!EngineAdmission.partnersForBatch(batch).contains(s(p,"partner_code"))){
+            store.jdbc().update("DELETE FROM game_partner_card WHERE game_id=? AND partner_id=?",game,n(p,"id"));
+            store.jdbc().update("UPDATE game_copy_partner SET admitted=0 WHERE game_id=? AND source_id=?",game,n(p,"id"));
+        }
         if(!EngineAdmission.CORE_3.equals(batch)) {
             store.jdbc().update("DELETE FROM shop_shelf WHERE game_id=? AND item_id=1017",game);
             store.jdbc().update("DELETE FROM game_item_card WHERE game_id=? AND item_id=1017",game);
@@ -182,9 +188,9 @@ class EngineActiveDiceIntegrationTest {
         at("WEATHER_FACTORY",1);long v=version(),events=count("game_event_log"),ledger=count("game_request_dedup");assertEquals(ErrorCode.PARAM_INVALID,assertThrows(BusinessException.class,()->act("WORK",Map.of("attributeType","MAGIC","dice",6))).getErrorCode());assertEquals(ErrorCode.RESOURCE_NOT_ENOUGH,assertThrows(BusinessException.class,()->act("WORK",Map.of("attributeType","MAGIC"))).getErrorCode());assertEquals(v,version());assertEquals(events,count("game_event_log"));assertEquals(ledger,count("game_request_dedup"));assertNull(checks.get(game,"first"));
     }
     @Test void recruitmentLaterEventFailureRollsBackRealCardsOffersFifoAndFinalCheck() {
-        var c=recruit();long version=version();var req=rollBody(c,6);String constraint="fail_offer_"+game;store.jdbc().execute("ALTER TABLE game_event_log ADD CONSTRAINT "+constraint+" CHECK(game_id<>"+game+" OR event_type<>'PARTNER_OFFER_REVEALED')");
+        var c=recruit();long version=version();var req=rollBody(c,6);int originalDeck=store.rows("SELECT id FROM game_partner_card WHERE game_id=? AND card_status='DECK'",game).size();String constraint="fail_offer_"+game;store.jdbc().execute("ALTER TABLE game_event_log ADD CONSTRAINT "+constraint+" CHECK(game_id<>"+game+" OR event_type<>'PARTNER_OFFER_REVEALED')");
         try{assertThrows(RuntimeException.class,()->checks.roll(game,c.getCheckId(),req,"first"));}finally{store.jdbc().execute("ALTER TABLE game_event_log DROP CONSTRAINT "+constraint);}
-        assertEquals(version,version());assertEquals("WAITING_ROLL",pending.selectById(c.getCheckId()).getStatus());assertNull(rewards.head(game));assertEquals(0,count("player_partner_offer"));assertEquals(3,store.rows("SELECT id FROM game_partner_card WHERE game_id=? AND card_status='DECK'",game).size());assertEquals(0,event("CHECK_RESOLVED"));assertTrue(store.rows("SELECT id FROM game_request_dedup WHERE game_id=? AND request_id=?",game,req.getRequestId()).isEmpty());
+        assertEquals(version,version());assertEquals("WAITING_ROLL",pending.selectById(c.getCheckId()).getStatus());assertNull(rewards.head(game));assertEquals(0,count("player_partner_offer"));assertEquals(originalDeck,store.rows("SELECT id FROM game_partner_card WHERE game_id=? AND card_status='DECK'",game).size());assertEquals(0,event("CHECK_RESOLVED"));assertTrue(store.rows("SELECT id FROM game_request_dedup WHERE game_id=? AND request_id=?",game,req.getRequestId()).isEmpty());
         assertNotNull(checks.roll(game,c.getCheckId(),req,"first").getPartnerOfferId());
     }
     @Test void paidAuthorizationFailureRollsBackActualSocialAndKeepsFreeAuthorization() {
@@ -277,7 +283,7 @@ class EngineActiveDiceIntegrationTest {
     PendingCheckVO work(){at("WEATHER_FACTORY",8);var result=act("WORK",Map.of("attributeType","MAGIC"));assertNull(result.getWork());assertTrue(result.getPlayerFacingMessage().contains("尚未结算"));return result.getPendingCheck();}
     PendingCheckVO recruit(){at("PARTNER_SUMMON",8);return act("DRAW_PARTNER_OFFER",Map.of()).getPendingCheck();}
     void at(String tag,int social){long cell=n(store.configs(game,ResourceKind.CELL,true).stream().filter(c->tag(c,tag)).findFirst().orElseThrow(),"id");store.jdbc().update("UPDATE game_player SET current_cell_id=?,current_social_points=? WHERE id=?",cell,social,first);}
-    long accept(String code){long id=n(store.one("SELECT source_id FROM game_copy_quest WHERE game_id=? AND logical_code=?",game,code),"source_id");store.jdbc().update("UPDATE game_quest_deck SET status='DECK' WHERE game_id=? AND status='OFFER'",game);store.jdbc().update("DELETE FROM player_quest_offer WHERE game_id=?",game);store.jdbc().update("UPDATE game_quest_deck SET deck_position=-1 WHERE game_id=? AND quest_id=?",game,id);decks.replenishQuests(game);at("START",8);act("ACCEPT_QUEST",Map.of("questId",id));return id;}
+    long accept(String code){long id=n(store.one("SELECT source_id FROM game_copy_quest WHERE game_id=? AND logical_code=?",game,code),"source_id");new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(tx->{try(var scope=com.ariaplume.es.history.service.GameOperationEventScope.open(game,UUID.randomUUID().toString(),"ISOLATED_OFFER","SYSTEM",null)){EngineTestDatabase.offerFixture(store,decks,game,id);events.flush(scope);}});at("START",8);act("ACCEPT_QUEST",Map.of("questId",id));return id;}
     com.ariaplume.es.game.vo.GameActionResponse act(String action,Map<String,Object> payload){var r=new GameActionRequest();r.setRequestId(UUID.randomUUID().toString());r.setPlayerId(first);r.setStateVersion(version());r.setActionType(action);r.setPayload(payload);return games.submitAction(game,r,"first");}
     long version(){return n(store.one("SELECT state_version FROM game_session WHERE id=?",game),"state_version");}
     long event(String name){return n(store.one("SELECT COUNT(*) c FROM game_event_log WHERE game_id=? AND event_type=?",game,name),"c");}

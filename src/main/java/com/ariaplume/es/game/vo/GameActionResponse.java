@@ -18,6 +18,18 @@ import com.ariaplume.es.quest.vo.QuestUpdateVO;
 import com.ariaplume.es.rule.check.vo.PendingCheckVO;
 
 public class GameActionResponse {
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.ariaplume.es.quest.vo.QuestSettlementVO questSettlement;
+    public com.ariaplume.es.quest.vo.QuestSettlementVO getQuestSettlement(){return questSettlement;}
+    public void setQuestSettlement(com.ariaplume.es.quest.vo.QuestSettlementVO value){questSettlement=value;}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.ariaplume.es.partner.vo.PartnerDismissalResultVO partnerDismissal;
+    public com.ariaplume.es.partner.vo.PartnerDismissalResultVO getPartnerDismissal(){return partnerDismissal;}
+    public void setPartnerDismissal(com.ariaplume.es.partner.vo.PartnerDismissalResultVO value){partnerDismissal=value;}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private List<DeckDrawResultVO> deckDraws;
+    public List<DeckDrawResultVO> getDeckDraws(){return deckDraws;}
+    public void setDeckDraws(List<DeckDrawResultVO> draws){this.deckDraws=List.copyOf(draws);}
     public void applyEngineDetails(ShopBuyResultVO buy,ShopRefreshResultVO refresh,ItemUseResultVO use,ItemSellResultVO sell,
                                    PartnerOfferResultVO offer,PartnerRecruitResultVO recruit) {
         this.shopBuy=buy;this.shopRefresh=refresh;this.itemUse=use;this.itemSell=sell;this.partnerOffer=offer;this.partnerRecruit=recruit;
@@ -353,7 +365,10 @@ public class GameActionResponse {
 
     public void setPendingCheck(PendingCheckVO pendingCheck) {
         this.pendingCheck = pendingCheck;
-        if(pendingCheck!=null && "WAITING_ROLL".equals(pendingCheck.getStatus()))this.playerFacingMessage="判定已准备，请投骰并确认最终点数，尚未结算。";
+        if(pendingCheck!=null && "WAITING_ROLL".equals(pendingCheck.getStatus()) && !"USE_CHARACTER_SKILL".equals(actionType))
+            this.playerFacingMessage="SERVER_DICE_V1".equals(pendingCheck.getDiceProtocol())?
+                    ("ROLLED".equals(pendingCheck.getDiceState())?"服务端已出点，请确认，尚未结算。":"重投已授权，请再次点击判定出点，尚未结算。"):
+                    "判定已准备，请投骰并确认最终点数，尚未结算。";
     }
 
     private String buildPlayerFacingMessage() {
@@ -509,6 +524,10 @@ public class GameActionResponse {
             return "你完成了任务「" + questName + "」" + rewardText(firstQuest) + "。";
         }
 
+        if ("READY_TO_SUBMIT".equals(firstQuest.getStatus())) {
+            return "任务「" + questName + "」目标已达成，等待你在自己的可行动回合提交领奖。";
+        }
+
         if (firstQuest.getProgress() != null && firstQuest.getTargetCount() != null) {
             return "任务「" + questName + "」进度更新为"
                     + firstQuest.getProgress() + "/" + firstQuest.getTargetCount() + "。";
@@ -529,8 +548,12 @@ public class GameActionResponse {
             reward.append(reward.isEmpty() ? "，获得道具" : "、道具")
                     .append("「").append(String.join("」「", questUpdate.getRewardItemNames())).append("」");
         } else if (questUpdate.getRewardItemCount() != null && questUpdate.getRewardItemCount() > 0) {
-            reward.append(reward.isEmpty() ? "，获得" : "、")
-                    .append(questUpdate.getRewardItemCount()).append("件道具");
+            if ("SUBMIT_QUEST".equals(actionType)) {
+                reward.append("，另有").append(questUpdate.getRewardItemCount()).append("项道具奖励待选择（尚未领取）");
+            } else {
+                reward.append(reward.isEmpty() ? "，获得" : "、")
+                        .append(questUpdate.getRewardItemCount()).append("件道具");
+            }
         }
         return reward.toString();
     }

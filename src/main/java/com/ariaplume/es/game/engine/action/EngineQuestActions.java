@@ -42,8 +42,8 @@ public class EngineQuestActions {
         facts.resource(gameId,playerId,"SOCIAL",-1,"QUEST_REFRESH",Map.of());
         for(var offer:store.rows("SELECT * FROM player_quest_offer WHERE game_id=? AND player_id=0 ORDER BY slot_no",gameId)) {
             store.changed("DELETE FROM player_quest_offer WHERE id=? AND game_id=?",n(offer,"id"),gameId);
-            store.changed("UPDATE game_quest_deck SET status='DISCARD' WHERE game_id=? AND quest_id=? AND status='OFFER'",gameId,n(offer,"quest_id"));
-            store.jdbc().update("INSERT IGNORE INTO game_quest_discard(game_id,quest_id,reason) VALUES(?,?,'REFRESHED')",gameId,n(offer,"quest_id"));
+            if(decks.unified(gameId))decks.lifecycle().discard(gameId,DeckKind.QUEST,n(store.one("SELECT id FROM game_quest_deck WHERE game_id=? AND quest_id=?",gameId,n(offer,"quest_id")),"id"),"OFFER",playerId,"REFRESHED",Map.of("offerId",n(offer,"id")));
+            else{store.changed("UPDATE game_quest_deck SET status='DISCARD' WHERE game_id=? AND quest_id=? AND status='OFFER'",gameId,n(offer,"quest_id"));store.jdbc().update("INSERT IGNORE INTO game_quest_discard(game_id,quest_id,reason) VALUES(?,?,'REFRESHED')",gameId,n(offer,"quest_id"));}
             facts.event(gameId,playerId,"QUEST_OFFER_DISCARDED","QUEST_OFFER",n(offer,"id"),"QUEST",n(offer,"quest_id"),"SUCCESS","CARD_STATUS",null,Map.of("slotNo",n(offer,"slot_no")));
         }
         for(var candidate:decks.replenishQuests(gameId))facts.event(gameId,playerId,"QUEST_OFFER_REVEALED","QUEST_OFFER",n(candidate,"offerId"),"QUEST",n(candidate,"questId"),"SUCCESS","CARD_STATUS",null,candidate);

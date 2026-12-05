@@ -40,7 +40,6 @@ public class ConditionCheckerImpl implements ConditionChecker {
     private static final int REQUIRED_COINS_10 = 10;
     private static final int REQUIRED_MAGIC_PANEL_SUM_18 = 18;
     private static final int UNFINISHED_MAGIC_BONUS = 2;
-    private static final String REQUIRED_ABILITY_EVERFREE = "EVERFREE";
 
     private final PlayerItemMapper playerItemMapper;
     private final PlayerPartnerMapper playerPartnerMapper;
@@ -82,28 +81,9 @@ public class ConditionCheckerImpl implements ConditionChecker {
 
     @Override
     public ConditionCheckResult checkMapEdge(GamePlayer gamePlayer, MapEdge mapEdge) {
-        if (mapEdge == null) {
-            return ConditionCheckResult.passed();
-        }
-
-        if (isEverfreeRequirement(mapEdge.getRequiredAbility())
-                && !partnerSkillRuleService.ignoresMapEdgeRequirement(
-                gamePlayer.getGameId(),
-                gamePlayer.getId(),
-                mapEdge.getRequiredAbility()
-        )) {
-            return ConditionCheckResult.failed("passing this edge requires Everfree immunity");
-        }
-
-        if (mapEdge.getRequiredItemId() == null) {
-            return ConditionCheckResult.passed();
-        }
-
-        if (!hasOwnedItem(gamePlayer.getGameId(), gamePlayer.getId(), mapEdge.getRequiredItemId())) {
-            return ConditionCheckResult.failed("passing this edge requires item id " + mapEdge.getRequiredItemId());
-        }
-
-        return ConditionCheckResult.passed();
+        return com.ariaplume.es.rule.condition.MapEdgeConditions.check(mapEdge,
+                ()->partnerSkillRuleService.ignoresMapEdgeRequirement(gamePlayer.getGameId(),gamePlayer.getId(),mapEdge.getRequiredAbility()),
+                item->hasOwnedItem(gamePlayer.getGameId(),gamePlayer.getId(),item));
     }
 
     @Override
@@ -240,14 +220,6 @@ public class ConditionCheckerImpl implements ConditionChecker {
         }
 
         return ConditionCheckResult.passed();
-    }
-
-    private boolean isEverfreeRequirement(String requiredAbility) {
-        if (!hasText(requiredAbility)) {
-            return false;
-        }
-        String normalized = requiredAbility.trim();
-        return REQUIRED_ABILITY_EVERFREE.equalsIgnoreCase(normalized);
     }
 
     private boolean hasInteractionTag(MapCell cell, String expectedTag) {

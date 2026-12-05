@@ -15,6 +15,7 @@ import static com.ariaplume.es.game.engine.EngineStore.*;
 @Service
 @Primary
 public class EngineSettlement implements GameSettlementService {
+    @org.springframework.beans.factory.annotation.Autowired private com.ariaplume.es.game.publicoperation.GamePublicOperations publicOperations;
     private final EngineStore store;private final EngineFacts facts;private final GameSessionMapper sessions;
     private final RoomGameLifecycleService rooms;
     private final org.springframework.beans.factory.ObjectProvider<com.ariaplume.es.quest.event.QuestRewardItemEventService> events;
@@ -63,6 +64,8 @@ public class EngineSettlement implements GameSettlementService {
             // 仍走唯一结构化事件入口；已结束对局不会继续推进任务或奖励。
             events.getObject().flush(scope);
             rooms.resetRoomAfterGame(gameId);
+            var operator=store.optional("SELECT id FROM game_player WHERE game_id=? AND user_id=?",gameId,actorUserId);
+            publicOperations.ended(gameId,operator==null?null:n(operator,"id"),"PLAYER");
         }
     }
     private void finish(long gameId,String kind,List<Long> winners,List<Map<String,Object>> ranking) {
@@ -73,5 +76,6 @@ public class EngineSettlement implements GameSettlementService {
         long actor=n(store.state(gameId),"current_player_id");
         facts.event(gameId,actor,"GAME_FINISHED","GAME",gameId,"GAME",gameId,"SUCCESS","GAME_STATUS",null,Map.of("resultKind",kind,"winnerUserIds",winners));
         rooms.resetRoomAfterGame(gameId);
+        publicOperations.ended(gameId,null,"SYSTEM");
     }
 }

@@ -92,6 +92,7 @@ class EngineHttpLoopTest {
                     act(a,"ACCEPT_QUEST",Map.of("questId",n(offers.get(0),"questId")));continue;
                 }
                 var q=quests.get(0);String trigger=s(q,"triggerType");
+                if("READY_TO_SUBMIT".equals(s(q,"status"))){act(a,"SUBMIT_QUEST",Map.of("playerQuestId",n(q,"playerQuestId")));continue;}
                 if("RECRUIT_PARTNER".equals(trigger) || "ARRIVE_QUEST_POINT_WITH_PARTNER".equals(trigger)) {
                     var owned=list(map(call("GET","/api/v1/games/"+game+"/partners?playerId="+n(player,"playerId"),a,null)).get("partners"));
                     if(owned.isEmpty()){recruit(player);continue;}
@@ -231,9 +232,14 @@ class EngineHttpLoopTest {
         long from=n(player,"currentCellId");if(from==target)return true;if(n(player,"currentSpeedPoints")<1){act(agent,"END_TURN",Map.of());return false;}
         var previous=new HashMap<Long,Long>();var queue=new ArrayDeque<Long>();queue.add(from);previous.put(from,from);
         while(!queue.isEmpty() && !previous.containsKey(target)){long current=queue.remove();for(long neighbor:neighbors(current))if(!previous.containsKey(neighbor)){previous.put(neighbor,current);queue.add(neighbor);}}
-        assertTrue(previous.containsKey(target),"普通道路不可达目标 "+target);long next=target;while(previous.get(next)!=from)next=previous.get(next);act(agent,"MOVE_ONE_STEP",Map.of("targetCellId",next));return false;
+        assertTrue(previous.containsKey(target),"原基础通行条件下不可达目标 "+target);long next=target;while(previous.get(next)!=from)next=previous.get(next);
+        long destination=next;
+        var legal=list(call("GET","/api/v1/games/"+game+"/players/"+n(player,"playerId")+"/movable-cells",agent,null));
+        assertTrue(legal.stream().anyMatch(c->n(c,"cellId")==destination),"本次计划目标必须由服务端确认可移动");
+        act(agent,"MOVE_ONE_STEP",Map.of("targetCellId",next));return false;
     }
-    private List<Long> neighbors(long cell){var out=new ArrayList<Long>();for(var e:edges)if("NORMAL".equals(s(e,"edgeType")) && Boolean.TRUE.equals(e.get("passable")) && Boolean.TRUE.equals(e.get("admitted"))){if(n(e,"fromCellId")==cell)out.add(n(e,"toCellId"));if(n(e,"toCellId")==cell)out.add(n(e,"fromCellId"));}return out;}
+    // 公共地图没有道路准入；仅规划基础通路，实际下一步必须再查询服务端合法目标。
+    private List<Long> neighbors(long cell){var out=new ArrayList<Long>();for(var e:edges)if(Boolean.TRUE.equals(e.get("passable")) && !"EVERFREE".equalsIgnoreCase(Objects.toString(e.get("requiredAbility"),"").trim())){if(n(e,"fromCellId")==cell)out.add(n(e,"toCellId"));if(n(e,"toCellId")==cell)out.add(n(e,"fromCellId"));}return out;}
     private long tagCell(String tag){return n(cells.stream().filter(c->((List<?>)c.get("interactionTags")).contains(tag)).findFirst().orElseThrow(()->new AssertionError("缺少测试地点 "+tag)),"cellId");}
     private Object call(String method,String path,Agent agent,Object body) throws Exception {
         heartbeatIfDue();

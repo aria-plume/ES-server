@@ -118,9 +118,10 @@
     <select id="selectDamagedPage" resultMap="PendingGameCheckResultMap">
         SELECT id, game_id FROM pending_game_check
         WHERE status = 'WAITING_ROLL' AND id &gt; #{afterId}
-        AND (attribute_value IS NULL OR modifier IS NULL OR difficulty IS NULL OR expires_at IS NULL
-          OR (source_type IN ('V2_WORK','V2_PARTNER_RECRUIT') AND
+        AND ((COALESCE(business_type,'') != 'FOREST_MOVE' AND (attribute_value IS NULL OR modifier IS NULL OR difficulty IS NULL)) OR expires_at IS NULL
+          OR (source_type IN ('V2_WORK','V2_PARTNER_RECRUIT','V2_FOREST_MOVE') AND
             (business_type IS NULL OR business_source_id IS NULL OR preparation_json IS NULL OR personal_turn_no IS NULL))
+          OR (business_type='FOREST_MOVE' AND (source_type != 'V2_FOREST_MOVE' OR attribute_type != 'DIRECTION' OR attribute_value IS NOT NULL OR modifier IS NOT NULL OR difficulty IS NOT NULL))
           OR (business_type IS NOT NULL AND (preparation_json IS NULL OR personal_turn_no IS NULL))
           OR (business_type='QUEST' AND (quest_id IS NULL OR player_quest_id IS NULL)))
         ORDER BY id ASC LIMIT #{limit}

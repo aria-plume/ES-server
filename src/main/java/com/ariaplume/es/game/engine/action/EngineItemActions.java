@@ -60,7 +60,12 @@ public class EngineItemActions {
     }
     public void change(long gameId,long playerId,Map<String,Object> owned,String to,String event) {
         store.changed("UPDATE player_item SET location=? WHERE id=? AND game_id=? AND player_id=? AND location=?",to,n(owned,"id"),gameId,playerId,s(owned,"location"));
-        if(owned.get("item_card_id")!=null)store.changed("UPDATE game_item_card SET card_status=?,discard_reason=? WHERE id=? AND game_id=? AND owner_player_id=?",to,to.equals("DISCARD")?event:null,n(owned,"item_card_id"),gameId,playerId);
+        if(owned.get("item_card_id")!=null){
+            if(decks.unified(gameId)){
+                if(to.equals("DISCARD"))decks.lifecycle().discard(gameId,DeckKind.ITEM,n(owned,"item_card_id"),s(owned,"location"),playerId,event,Map.of("playerItemId",n(owned,"id")));
+                else decks.lifecycle().transition(gameId,DeckKind.ITEM,n(owned,"item_card_id"),s(owned,"location"),to,Map.of("owner_player_id",playerId,"player_item_id",n(owned,"id")));
+            }else store.changed("UPDATE game_item_card SET card_status=?,discard_reason=? WHERE id=? AND game_id=? AND owner_player_id=?",to,to.equals("DISCARD")?event:null,n(owned,"item_card_id"),gameId,playerId);
+        }
         var data=new LinkedHashMap<String,Object>();data.put("gameItemCardId",owned.get("item_card_id"));data.put("fromLocation",s(owned,"location"));data.put("toLocation",to);
         facts.event(gameId,playerId,event,"PLAYER_ITEM",n(owned,"id"),"ITEM",n(owned,"item_id"),"SUCCESS","ITEM_LOCATION",null,data);
     }
@@ -75,7 +80,7 @@ public class EngineItemActions {
     }
     public void buy(long gameId,long playerId,long shelfId) {
         long cell=shopCell(gameId,playerId);
-        var shelf=store.optional("SELECT * FROM shop_shelf WHERE game_id=? AND cell_id=? AND id=?",gameId,cell,shelfId);
+        var shelf=decks.shopRows(gameId,cell).stream().filter(row->n(row,"id")==shelfId).findFirst().orElse(null);
         if(shelf==null)throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE,"商品不存在或不在当前商店");
         var config=store.admitted(gameId,ResourceKind.ITEM,n(shelf,"item_id"));
         if(rewards.itemCount(gameId,playerId)>=rewards.capacity(gameId,playerId))throw new BusinessException(ErrorCode.GAME_REWARD_CAPACITY);
@@ -92,8 +97,9 @@ public class EngineItemActions {
     }
     public void refresh(long gameId,long playerId) {
         long cell=shopCell(gameId,playerId);facts.resource(gameId,playerId,"SOCIAL",-2,"SHOP_REFRESH",Map.of());
-        for(var shelf:store.rows("SELECT * FROM shop_shelf WHERE game_id=? AND cell_id=? ORDER BY slot_no",gameId,cell)) {
-            store.changed("UPDATE game_item_card SET card_status='DISCARD',shop_shelf_id=NULL,discard_reason='SHOP_REFRESH' WHERE id=? AND game_id=? AND card_status='SHELF'",n(shelf,"item_card_id"),gameId);
+        for(var shelf:decks.shopRows(gameId,cell)) {
+            if(decks.unified(gameId))decks.lifecycle().discard(gameId,DeckKind.ITEM,n(shelf,"item_card_id"),"SHELF",playerId,"SHOP_REFRESH",Map.of("shelfId",n(shelf,"id")));
+            else store.changed("UPDATE game_item_card SET card_status='DISCARD',shop_shelf_id=NULL,discard_reason='SHOP_REFRESH' WHERE id=? AND game_id=? AND card_status='SHELF'",n(shelf,"item_card_id"),gameId);
             store.changed("DELETE FROM shop_shelf WHERE id=? AND game_id=?",n(shelf,"id"),gameId);
             facts.event(gameId,playerId,"ITEM_DISCARDED","ITEM_CARD",n(shelf,"item_card_id"),"ITEM",n(shelf,"item_id"),"SUCCESS","CARD_STATUS",null,Map.of("source","SHOP_REFRESH"));
         }
