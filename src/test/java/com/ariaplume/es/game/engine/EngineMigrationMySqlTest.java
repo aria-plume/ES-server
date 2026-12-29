@@ -44,7 +44,7 @@ class EngineMigrationMySqlTest {
         var jdbc=new JdbcTemplate(EngineTestDatabase.create());
         jdbc.update("INSERT INTO app_user(username,password_hash,nickname) VALUES(?,'unused','保留历史')","rollback_"+UUID.randomUUID());long user=jdbc.queryForObject("SELECT MAX(id) FROM app_user",Long.class);
         jdbc.update("INSERT INTO game_session(map_config_id,status,current_round,current_turn_user_id,current_turn_seq,state_version) VALUES(900001,'RUNNING',1,?,1,1)",user);long game=jdbc.queryForObject("SELECT MAX(id) FROM game_session",Long.class);
-        jdbc.update("INSERT INTO game_engine_state(game_id,engine_version,batch_id,admission_json,phase,template_hash,init_complete) VALUES(?,'EVENT_V2','CORE_1',?,'INITIALIZING','test',0)",game,EngineStore.json(EngineAdmission.manifest(EngineAdmission.CORE_1)));
+        jdbc.update("INSERT INTO game_engine_state(game_id,engine_version,batch_id,admission_json,phase,template_hash,init_complete) VALUES(?,'EVENT_V2','CORE_1',?,'INITIALIZING','test',0)",game,EngineStore.json(java.util.Map.of("engineVersion","EVENT_V2","batchId","CORE_1")));
         procedure(jdbc);
         try{assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.execute("CALL rollback_empty_engine_v2()"));}finally{jdbc.execute("DROP PROCEDURE rollback_empty_engine_v2");}
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM game_engine_state",Integer.class));assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='game_copy_cell'",Integer.class));

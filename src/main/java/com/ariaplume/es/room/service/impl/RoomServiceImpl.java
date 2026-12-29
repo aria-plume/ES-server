@@ -36,8 +36,7 @@ import java.time.LocalDateTime;
 
 @Service
 public class RoomServiceImpl implements RoomService {
-    @org.springframework.beans.factory.annotation.Autowired
-    private com.ariaplume.es.game.engine.turn.EngineSettlement engineSettlement;
+    private final com.ariaplume.es.game.engine.turn.EngineSettlement engineSettlement;
 
     private static final int DEFAULT_MAX_PLAYERS = 4;
     private static final int MIN_PLAYERS = 2;
@@ -64,7 +63,9 @@ public class RoomServiceImpl implements RoomService {
                            CharacterConfigMapper characterConfigMapper,
                            GameSessionMapper gameSessionMapper,
                            RoomGameLifecycleService roomGameLifecycleService,
-                           ActiveRoomMembershipService activeRoomMembershipService) {
+                           ActiveRoomMembershipService activeRoomMembershipService,
+                           com.ariaplume.es.game.engine.turn.EngineSettlement engineSettlement) {
+        this.engineSettlement = engineSettlement;
         this.roomMapper = roomMapper;
         this.roomMemberMapper = roomMemberMapper;
         this.currentUserProvider = currentUserProvider;
@@ -339,11 +340,9 @@ public class RoomServiceImpl implements RoomService {
     public FinishRoomGameResponse finishRoomGame(Long roomId, String authorizationHeader) {
         Long currentUserId = currentUserProvider.getCurrentUserId(authorizationHeader);
         Long locatedGameId=null;
-        if(engineSettlement!=null) {
-            // 普通读取仅定位；真正写入按对局→房间锁定，和结算回房保持一致。
-            Room locator=roomMapper.selectById(roomId);
-            if(locator!=null && locator.getCurrentGameId()!=null){locatedGameId=locator.getCurrentGameId();gameSessionMapper.selectByIdForUpdate(locatedGameId);}
-        }
+        // 普通读取仅定位；真正写入按对局→房间锁定，和结算回房保持一致。
+        Room locator=roomMapper.selectById(roomId);
+        if(locator!=null && locator.getCurrentGameId()!=null){locatedGameId=locator.getCurrentGameId();gameSessionMapper.selectByIdForUpdate(locatedGameId);}
         Room room = roomMapper.selectByIdForUpdate(roomId);
         if (room == null) {
             throw new BusinessException(ErrorCode.ROOM_NOT_FOUND);
@@ -354,7 +353,7 @@ public class RoomServiceImpl implements RoomService {
         if (!RoomConstants.ROOM_STATUS_IN_GAME.equals(room.getStatus()) || room.getCurrentGameId() == null) {
             throw new BusinessException(ErrorCode.ACTION_NOT_AVAILABLE, "当前房间没有正在进行的对局");
         }
-        if(engineSettlement!=null && !java.util.Objects.equals(locatedGameId,room.getCurrentGameId()))throw new BusinessException(ErrorCode.ROOM_STATE_CONFLICT,"当前对局已变化，请刷新后重试");
+        if(!java.util.Objects.equals(locatedGameId,room.getCurrentGameId()))throw new BusinessException(ErrorCode.ROOM_STATE_CONFLICT,"当前对局已变化，请刷新后重试");
 
         GameSession gameSession = gameSessionMapper.selectById(room.getCurrentGameId());
         if (gameSession == null) {
@@ -362,14 +361,7 @@ public class RoomServiceImpl implements RoomService {
         }
 
         if (GameConstants.GAME_STATUS_RUNNING.equals(gameSession.getStatus())) {
-            if(engineSettlement!=null) {
-                engineSettlement.abort(gameSession.getId(),currentUserId);
-            } else {
-            int finishedRows = gameSessionMapper.finishGame(gameSession.getId(), null);
-            if (finishedRows != 1) {
-                throw new BusinessException(ErrorCode.ROOM_STATE_CONFLICT);
-            }
-            }
+            engineSettlement.abort(gameSession.getId(),currentUserId);
         }
         roomGameLifecycleService.resetRoomAfterGame(gameSession.getId());
 

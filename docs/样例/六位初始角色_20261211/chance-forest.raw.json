@@ -1,0 +1,2996 @@
+{
+  "evidenceType" : "ISOLATED_REAL_HTTP",
+  "runId" : "ddc5c875-b5a6-4df8-9231-3b3aec5ef46b",
+  "scenario" : "chance-forest",
+  "gameId" : 2,
+  "subjectPlayerId" : 3,
+  "observerPlayerId" : 4,
+  "databaseIdentity" : "jdbc:h2:mem:six_http_ddc5c875b5a64df892313b3aec5ef46b;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000",
+  "httpBase" : "http://127.0.0.1:41367",
+  "fixtures" : [ {
+    "kind" : "INITIAL_SETUP",
+    "beforeSampleCount" : 0,
+    "details" : {
+      "characterId" : 101,
+      "otherCharacterId" : 109,
+      "mapId" : 1,
+      "method" : "沿用隔离房间/账号夹具，通过真实EngineInitializer建局；令牌仅进程内生成，不记录，不验证登录流程"
+    }
+  }, {
+    "kind" : "POSITION",
+    "beforeSampleCount" : 0,
+    "details" : {
+      "playerId" : 3,
+      "cellId" : 100020,
+      "note" : "仅隔离场景前置，不声称HTTP移动到达"
+    }
+  } ],
+  "samples" : {
+    "forestPrepared" : {
+      "method" : "POST",
+      "path" : "/api/v1/games/2/actions",
+      "requestBody" : {
+        "actionType" : "MOVE_ONE_STEP",
+        "requestId" : "98b1c8b2-8f5c-41de-bf74-a56964b4c033",
+        "playerId" : 3,
+        "stateVersion" : 1,
+        "payload" : {
+          "targetCellId" : 100008,
+          "diceProtocol" : "SERVER_DICE_V1"
+        }
+      },
+      "httpStatus" : 200,
+      "response" : {
+        "code" : 1,
+        "data" : {
+          "actionType" : "MOVE_ONE_STEP",
+          "actionTypeText" : "移动",
+          "animations" : [ ],
+          "bossProgress" : null,
+          "deckDraws" : [ ],
+          "gameId" : 2,
+          "investigation" : null,
+          "itemSell" : null,
+          "itemUse" : null,
+          "logs" : [ "服务端已出点，请确认，尚未结算。" ],
+          "movement" : null,
+          "newStateVersion" : 2,
+          "nextAvailableActions" : [ {
+            "actionType" : "ABANDON_QUEST",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "放弃任务",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "ACCEPT_QUEST",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "接取任务",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "DISCARD_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "弃置道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "DISMISS_PARTNER",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "遣散伙伴",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "DRAW_PARTNER_OFFER",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "翻开伙伴候选",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "END_TURN",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "结束回合",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "EQUIP_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "装备道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "MOVE_ONE_STEP",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "移动",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "PAY_QUEST_RESOURCE",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "支付任务资源",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "PLAY_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "打出道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "满社交任务判定",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "QUEST_SOCIAL_CHECK",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "任务判定",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "RECRUIT_PARTNER",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "招募伙伴",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "从候选中招募伙伴",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "REFRESH_QUEST_OFFERS",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "刷新公共任务",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "RESOLVE_TURN_START_EFFECT",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "处理回合开始效果",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "RESOURCE_EXCHANGE",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "资源交换",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "SHOP_BUY_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "购买商店道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "SHOP_REFRESH",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "刷新商店",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "SHOP_SELL_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "出售道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "STAFF_GAP_MOVE",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "STAFF_GAP_MOVE",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "SUBMIT_QUEST",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "提交任务结算",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "SUBMIT_QUEST_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "提交任务道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "UNEQUIP_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "收回装备",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "USE_CHARACTER_SKILL",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "使用角色技能",
+            "reasonText" : null
+          }, {
+            "actionType" : "USE_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "使用道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "USE_RAILWAY",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "使用铁路",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "WORK",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "打工",
+            "reasonText" : "先完成待掷骰判定"
+          } ],
+          "oldStateVersion" : 1,
+          "partnerOffer" : null,
+          "partnerRecruit" : null,
+          "pendingCheck" : {
+            "attemptNo" : 1,
+            "attributeType" : null,
+            "attributeValue" : null,
+            "authorizationRound" : 0,
+            "businessSourceId" : 100020,
+            "businessType" : "FOREST_MOVE",
+            "canConfirm" : true,
+            "canDraw" : false,
+            "canReroll" : false,
+            "cancellationReason" : null,
+            "checkId" : 2,
+            "currentRoll" : {
+              "authorizationRound" : 0,
+              "rawDice" : 2,
+              "effectiveDice" : 2,
+              "fixedEffectSource" : null,
+              "fixedEffectId" : null,
+              "generatedAt" : "2026-12-11T13:36:06.563169500",
+              "origin" : "PLAYER"
+            },
+            "diceProtocol" : "SERVER_DICE_V1",
+            "diceState" : "ROLLED",
+            "difficulty" : null,
+            "drawUnavailableReason" : "ALREADY_GENERATED",
+            "expiresAt" : "2026-12-11T13:38:06",
+            "fallbackUsed" : false,
+            "gameId" : 2,
+            "modifier" : null,
+            "nextRerollSocialCost" : 0,
+            "personalTurnNo" : 1,
+            "playerId" : 3,
+            "preparation" : {
+              "fromCellId" : 100020,
+              "requestedTargetCellId" : 100008,
+              "fromQ" : -2,
+              "fromR" : 6,
+              "targetQ" : -1,
+              "targetR" : 5,
+              "directionIndex" : 5,
+              "costSpeed" : 1,
+              "costCoins" : 0,
+              "businessType" : "FOREST_MOVE",
+              "sourceId" : 100020,
+              "cellId" : 100020,
+              "socialCost" : 0,
+              "operationId" : "98b1c8b2-8f5c-41de-bf74-a56964b4c033",
+              "diceProtocol" : "SERVER_DICE_V1",
+              "serverDice" : {
+                "rolls" : [ {
+                  "authorizationRound" : 0,
+                  "rawDice" : 2,
+                  "effectiveDice" : 2,
+                  "fixedEffectSource" : null,
+                  "fixedEffectId" : null,
+                  "generatedAt" : "2026-12-11T13:36:06.563169500",
+                  "origin" : "PLAYER"
+                } ],
+                "phase" : "ROLLED",
+                "current" : {
+                  "authorizationRound" : 0,
+                  "rawDice" : 2,
+                  "effectiveDice" : 2,
+                  "fixedEffectSource" : null,
+                  "fixedEffectId" : null,
+                  "generatedAt" : "2026-12-11T13:36:06.563169500",
+                  "origin" : "PLAYER"
+                }
+              }
+            },
+            "questId" : null,
+            "questResolution" : null,
+            "remainingSocial" : 3,
+            "rerollChain" : {
+              "personalTurnNo" : 1,
+              "claimed" : false,
+              "checkId" : null,
+              "status" : "UNCLAIMED",
+              "freeUsed" : false,
+              "paidUsed" : false
+            },
+            "rerollUnavailableReason" : "NO_ACTIVE_SWEETIE_BELLE",
+            "rollType" : "INITIAL",
+            "settlementOperationId" : null,
+            "socialCost" : 0,
+            "stateVersion" : 2,
+            "status" : "WAITING_ROLL"
+          },
+          "playerFacingLogs" : [ "服务端已出点，请确认，尚未结算" ],
+          "playerFacingMessage" : "服务端已出点，请确认，尚未结算。",
+          "playerViewState" : {
+            "gameId" : 2,
+            "mapConfigId" : 1,
+            "gameStatus" : "RUNNING",
+            "currentRound" : 1,
+            "currentTurnUserId" : 3,
+            "currentTurnSeq" : 1,
+            "stateVersion" : 2,
+            "winnerUserId" : null,
+            "players" : [ {
+              "activeItemEffects" : [ ],
+              "characterSkillEffectId" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+              "characterSkillName" : "特权",
+              "characterSkillText" : "本局两次，已出点待确认时本次最终数值+4；重投清除本轮加成",
+              "coins" : 3,
+              "currentCellCode" : "B1",
+              "currentCellId" : 100020,
+              "currentCellName" : "无尽之森",
+              "currentCellNameText" : "无尽之森",
+              "currentSocialPoints" : 3,
+              "currentSpeedPoints" : 1,
+              "effectiveAttributes" : {
+                "strength" : 2,
+                "speed" : 2,
+                "social" : 3,
+                "charm" : 2,
+                "magic" : 2,
+                "mind" : 3
+              },
+              "equivalentPrestige" : 0,
+              "initialCharacterCode" : "INITIAL_CHANCE_DICE",
+              "initialCharacterId" : 101,
+              "initialCharacterName" : "机遇骰子",
+              "initialCharacterTitle" : "吉祥物",
+              "isConnected" : 1,
+              "nickname" : "取样甲",
+              "playerId" : 3,
+              "prestige" : 0,
+              "turnOrder" : 1,
+              "userId" : 3
+            }, {
+              "activeItemEffects" : [ ],
+              "characterSkillEffectId" : "CHARACTER_YE_LING_EXTRA_TURN_PENDING",
+              "characterSkillName" : "通宵",
+              "characterSkillText" : "获得一个额外回合（一局一次）",
+              "coins" : 3,
+              "currentCellCode" : "A10",
+              "currentCellId" : 100010,
+              "currentCellName" : "市政厅",
+              "currentCellNameText" : "市政厅",
+              "currentSocialPoints" : 0,
+              "currentSpeedPoints" : 0,
+              "effectiveAttributes" : {
+                "strength" : 2,
+                "speed" : 3,
+                "social" : 2,
+                "charm" : 2,
+                "magic" : 3,
+                "mind" : 2
+              },
+              "equivalentPrestige" : 0,
+              "initialCharacterCode" : "INITIAL_YE_LING",
+              "initialCharacterId" : 109,
+              "initialCharacterName" : "夜灵",
+              "initialCharacterTitle" : "夜骐",
+              "isConnected" : 1,
+              "nickname" : "取样乙",
+              "playerId" : 4,
+              "prestige" : 0,
+              "turnOrder" : 2,
+              "userId" : 4
+            } ],
+            "engineState" : {
+              "engineVersion" : "EVENT_V2",
+              "batchId" : "CORE_9_PUBLIC_SHOP",
+              "connectionPolicy" : {
+                "heartbeatSeconds" : 5,
+                "reconnectWaitSeconds" : 10,
+                "initialGraceSeconds" : 45,
+                "timeoutSeconds" : 15
+              },
+              "movementRulesVersion" : 2,
+              "questSubmissionVersion" : 1,
+              "partnerRecruitmentVersion" : 1,
+              "serverDiceVersion" : 1,
+              "phase" : "MIDDLE",
+              "phaseCursor" : 0,
+              "personalTurnNo" : 1,
+              "isExtraTurn" : false,
+              "pausedReason" : null,
+              "currentPlayerId" : 3,
+              "personalTurns" : [ {
+                "personalTurnNo" : 1,
+                "playerId" : 3
+              }, {
+                "personalTurnNo" : 0,
+                "playerId" : 4
+              } ],
+              "publicShop" : {
+                "cellId" : null,
+                "cellName" : "公共商店",
+                "refreshSocialCost" : 2,
+                "shelfSize" : 3,
+                "items" : [ {
+                  "shelfSlotId" : 4,
+                  "itemId" : 1025,
+                  "itemName" : "眼镜",
+                  "itemType" : "EQUIPMENT",
+                  "itemCategory" : "服装",
+                  "buyPrice" : 3,
+                  "sellPrice" : 2,
+                  "description" : "装备后团队魅力+1，如果你的团队魅力≥5，则所有判定难度-1",
+                  "itemTag" : null,
+                  "itemTypeText" : "装备"
+                }, {
+                  "shelfSlotId" : 5,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 6,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                } ],
+                "reservedItems" : [ ],
+                "cellNameText" : "公共商店",
+                "freeRefreshes" : 0,
+                "inventoryGameId" : 2,
+                "inventoryScope" : "GAME",
+                "stateVersion" : 2
+              },
+              "shops" : [ {
+                "cellId" : null,
+                "cellName" : "公共商店",
+                "refreshSocialCost" : 2,
+                "shelfSize" : 3,
+                "items" : [ {
+                  "shelfSlotId" : 4,
+                  "itemId" : 1025,
+                  "itemName" : "眼镜",
+                  "itemType" : "EQUIPMENT",
+                  "itemCategory" : "服装",
+                  "buyPrice" : 3,
+                  "sellPrice" : 2,
+                  "description" : "装备后团队魅力+1，如果你的团队魅力≥5，则所有判定难度-1",
+                  "itemTag" : null,
+                  "itemTypeText" : "装备"
+                }, {
+                  "shelfSlotId" : 5,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 6,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                } ],
+                "reservedItems" : [ ],
+                "cellNameText" : "公共商店",
+                "freeRefreshes" : 0,
+                "inventoryGameId" : 2,
+                "inventoryScope" : "GAME",
+                "stateVersion" : 2
+              } ],
+              "shopAccessPoints" : [ {
+                "cellId" : 100009,
+                "cellNameText" : "集市",
+                "cellName" : "集市"
+              }, {
+                "cellId" : 100062,
+                "cellNameText" : "水晶集市",
+                "cellName" : "水晶集市"
+              }, {
+                "cellId" : 100091,
+                "cellNameText" : "商业街",
+                "cellName" : "商业街"
+              }, {
+                "cellId" : 100127,
+                "cellNameText" : "彩虹瀑布镇",
+                "cellName" : "彩虹瀑布镇"
+              } ],
+              "pendingReward" : null,
+              "availableActions" : [ {
+                "actionType" : "ABANDON_QUEST",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "放弃任务",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "ACCEPT_QUEST",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "接取任务",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "DISCARD_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "弃置道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "DISMISS_PARTNER",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "遣散伙伴",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "DRAW_PARTNER_OFFER",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "翻开伙伴候选",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "END_TURN",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "结束回合",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "EQUIP_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "装备道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "MOVE_ONE_STEP",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "移动",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "PAY_QUEST_RESOURCE",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "支付任务资源",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "PLAY_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "打出道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "满社交任务判定",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "QUEST_SOCIAL_CHECK",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "任务判定",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "RECRUIT_PARTNER",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "招募伙伴",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "从候选中招募伙伴",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "REFRESH_QUEST_OFFERS",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "刷新公共任务",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "RESOLVE_TURN_START_EFFECT",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "处理回合开始效果",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "RESOURCE_EXCHANGE",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "资源交换",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "SHOP_BUY_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "购买商店道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "SHOP_REFRESH",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "刷新商店",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "SHOP_SELL_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "出售道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "STAFF_GAP_MOVE",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "STAFF_GAP_MOVE",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "SUBMIT_QUEST",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "提交任务结算",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "SUBMIT_QUEST_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "提交任务道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "UNEQUIP_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "收回装备",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "USE_CHARACTER_SKILL",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "使用角色技能",
+                "reasonText" : null
+              }, {
+                "actionType" : "USE_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "使用道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "USE_RAILWAY",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "使用铁路",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "WORK",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "打工",
+                "reasonText" : "先完成待掷骰判定"
+              } ],
+              "characterSkillsVersion" : 1,
+              "characterSkills" : [ {
+                "skillEffectId" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                "skillName" : "特权",
+                "sourceType" : "CHARACTER",
+                "sourceId" : 101,
+                "activationType" : "ACTIVE",
+                "actionType" : "USE_CHARACTER_SKILL",
+                "canExecute" : true,
+                "unavailableReasonCode" : null,
+                "unavailableReason" : null,
+                "maxUses" : 2,
+                "used" : 0,
+                "remainingUses" : 2,
+                "check" : {
+                  "checkId" : 2,
+                  "stateVersion" : 2,
+                  "authorizationRound" : 0
+                },
+                "targets" : [ ],
+                "categories" : [ ]
+              } ],
+              "itemState" : {
+                "freeShopRefreshes" : 0,
+                "loadCapacity" : 2,
+                "partnerSlotsUsed" : 0,
+                "staffGapEnabled" : false,
+                "trailers" : [ ]
+              },
+              "staffGapTargets" : [ 100129, 100139 ],
+              "pendingCheck" : {
+                "attemptNo" : 1,
+                "attributeType" : null,
+                "attributeValue" : null,
+                "authorizationRound" : 0,
+                "businessSourceId" : 100020,
+                "businessType" : "FOREST_MOVE",
+                "canConfirm" : true,
+                "canDraw" : false,
+                "canReroll" : false,
+                "cancellationReason" : null,
+                "checkId" : 2,
+                "currentRoll" : {
+                  "authorizationRound" : 0,
+                  "rawDice" : 2,
+                  "effectiveDice" : 2,
+                  "fixedEffectSource" : null,
+                  "fixedEffectId" : null,
+                  "generatedAt" : "2026-12-11T13:36:06.563169500",
+                  "origin" : "PLAYER"
+                },
+                "diceProtocol" : "SERVER_DICE_V1",
+                "diceState" : "ROLLED",
+                "difficulty" : null,
+                "drawUnavailableReason" : "ALREADY_GENERATED",
+                "expiresAt" : "2026-12-11T13:38:06",
+                "fallbackUsed" : false,
+                "gameId" : 2,
+                "modifier" : null,
+                "nextRerollSocialCost" : 0,
+                "personalTurnNo" : 1,
+                "playerId" : 3,
+                "preparation" : {
+                  "fromCellId" : 100020,
+                  "requestedTargetCellId" : 100008,
+                  "fromQ" : -2,
+                  "fromR" : 6,
+                  "targetQ" : -1,
+                  "targetR" : 5,
+                  "directionIndex" : 5,
+                  "costSpeed" : 1,
+                  "costCoins" : 0,
+                  "businessType" : "FOREST_MOVE",
+                  "sourceId" : 100020,
+                  "cellId" : 100020,
+                  "socialCost" : 0,
+                  "operationId" : "98b1c8b2-8f5c-41de-bf74-a56964b4c033",
+                  "diceProtocol" : "SERVER_DICE_V1",
+                  "serverDice" : {
+                    "rolls" : [ {
+                      "authorizationRound" : 0,
+                      "rawDice" : 2,
+                      "effectiveDice" : 2,
+                      "fixedEffectSource" : null,
+                      "fixedEffectId" : null,
+                      "generatedAt" : "2026-12-11T13:36:06.563169500",
+                      "origin" : "PLAYER"
+                    } ],
+                    "phase" : "ROLLED",
+                    "current" : {
+                      "authorizationRound" : 0,
+                      "rawDice" : 2,
+                      "effectiveDice" : 2,
+                      "fixedEffectSource" : null,
+                      "fixedEffectId" : null,
+                      "generatedAt" : "2026-12-11T13:36:06.563169500",
+                      "origin" : "PLAYER"
+                    }
+                  }
+                },
+                "questId" : null,
+                "questResolution" : null,
+                "remainingSocial" : 3,
+                "rerollChain" : {
+                  "personalTurnNo" : 1,
+                  "claimed" : false,
+                  "checkId" : null,
+                  "status" : "UNCLAIMED",
+                  "freeUsed" : false,
+                  "paidUsed" : false
+                },
+                "rerollUnavailableReason" : "NO_ACTIVE_SWEETIE_BELLE",
+                "rollType" : "INITIAL",
+                "settlementOperationId" : null,
+                "socialCost" : 0,
+                "stateVersion" : 2,
+                "status" : "WAITING_ROLL"
+              },
+              "finalResult" : null,
+              "publicOperationVersion" : 2,
+              "publicOperationTransport" : "POLLING",
+              "publicOperation" : {
+                "gameId" : 2,
+                "operationSeq" : 1,
+                "cursor" : "2:1"
+              }
+            },
+            "gameStatusText" : "游戏中"
+          },
+          "questCheck" : null,
+          "questUpdates" : [ ],
+          "resultType" : "CHECK_ROLL_PENDING",
+          "resultTypeText" : "CHECK_ROLL_PENDING",
+          "shopBuy" : null,
+          "shopRefresh" : null,
+          "work" : null
+        },
+        "errorCode" : null,
+        "msg" : "success"
+      },
+      "viewerPlayerId" : 3
+    },
+    "viewWithCheck" : {
+      "method" : "GET",
+      "path" : "/api/v1/games/2/player-view",
+      "requestBody" : null,
+      "httpStatus" : 200,
+      "response" : {
+        "code" : 1,
+        "data" : {
+          "gameId" : 2,
+          "mapConfigId" : 1,
+          "gameStatus" : "RUNNING",
+          "currentRound" : 1,
+          "currentTurnUserId" : 3,
+          "currentTurnSeq" : 1,
+          "stateVersion" : 2,
+          "winnerUserId" : null,
+          "players" : [ {
+            "activeItemEffects" : [ ],
+            "characterSkillEffectId" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+            "characterSkillName" : "特权",
+            "characterSkillText" : "本局两次，已出点待确认时本次最终数值+4；重投清除本轮加成",
+            "coins" : 3,
+            "currentCellCode" : "B1",
+            "currentCellId" : 100020,
+            "currentCellName" : "无尽之森",
+            "currentCellNameText" : "无尽之森",
+            "currentSocialPoints" : 3,
+            "currentSpeedPoints" : 1,
+            "effectiveAttributes" : {
+              "strength" : 2,
+              "speed" : 2,
+              "social" : 3,
+              "charm" : 2,
+              "magic" : 2,
+              "mind" : 3
+            },
+            "equivalentPrestige" : 0,
+            "initialCharacterCode" : "INITIAL_CHANCE_DICE",
+            "initialCharacterId" : 101,
+            "initialCharacterName" : "机遇骰子",
+            "initialCharacterTitle" : "吉祥物",
+            "isConnected" : 1,
+            "nickname" : "取样甲",
+            "playerId" : 3,
+            "prestige" : 0,
+            "turnOrder" : 1,
+            "userId" : 3
+          }, {
+            "activeItemEffects" : [ ],
+            "characterSkillEffectId" : "CHARACTER_YE_LING_EXTRA_TURN_PENDING",
+            "characterSkillName" : "通宵",
+            "characterSkillText" : "获得一个额外回合（一局一次）",
+            "coins" : 3,
+            "currentCellCode" : "A10",
+            "currentCellId" : 100010,
+            "currentCellName" : "市政厅",
+            "currentCellNameText" : "市政厅",
+            "currentSocialPoints" : 0,
+            "currentSpeedPoints" : 0,
+            "effectiveAttributes" : {
+              "strength" : 2,
+              "speed" : 3,
+              "social" : 2,
+              "charm" : 2,
+              "magic" : 3,
+              "mind" : 2
+            },
+            "equivalentPrestige" : 0,
+            "initialCharacterCode" : "INITIAL_YE_LING",
+            "initialCharacterId" : 109,
+            "initialCharacterName" : "夜灵",
+            "initialCharacterTitle" : "夜骐",
+            "isConnected" : 1,
+            "nickname" : "取样乙",
+            "playerId" : 4,
+            "prestige" : 0,
+            "turnOrder" : 2,
+            "userId" : 4
+          } ],
+          "engineState" : {
+            "engineVersion" : "EVENT_V2",
+            "batchId" : "CORE_9_PUBLIC_SHOP",
+            "connectionPolicy" : {
+              "heartbeatSeconds" : 5,
+              "reconnectWaitSeconds" : 10,
+              "initialGraceSeconds" : 45,
+              "timeoutSeconds" : 15
+            },
+            "movementRulesVersion" : 2,
+            "questSubmissionVersion" : 1,
+            "partnerRecruitmentVersion" : 1,
+            "serverDiceVersion" : 1,
+            "phase" : "MIDDLE",
+            "phaseCursor" : 0,
+            "personalTurnNo" : 1,
+            "isExtraTurn" : false,
+            "pausedReason" : null,
+            "currentPlayerId" : 3,
+            "personalTurns" : [ {
+              "personalTurnNo" : 1,
+              "playerId" : 3
+            }, {
+              "personalTurnNo" : 0,
+              "playerId" : 4
+            } ],
+            "publicShop" : {
+              "cellId" : null,
+              "cellName" : "公共商店",
+              "refreshSocialCost" : 2,
+              "shelfSize" : 3,
+              "items" : [ {
+                "shelfSlotId" : 4,
+                "itemId" : 1025,
+                "itemName" : "眼镜",
+                "itemType" : "EQUIPMENT",
+                "itemCategory" : "服装",
+                "buyPrice" : 3,
+                "sellPrice" : 2,
+                "description" : "装备后团队魅力+1，如果你的团队魅力≥5，则所有判定难度-1",
+                "itemTag" : null,
+                "itemTypeText" : "装备"
+              }, {
+                "shelfSlotId" : 5,
+                "itemId" : 1017,
+                "itemName" : "药剂",
+                "itemType" : "CONSUMABLE",
+                "itemCategory" : "法器",
+                "buyPrice" : 2,
+                "sellPrice" : 1,
+                "description" : "使用后你的团队所有面板数值+1持续两回合",
+                "itemTag" : null,
+                "itemTypeText" : "消耗品"
+              }, {
+                "shelfSlotId" : 6,
+                "itemId" : 1017,
+                "itemName" : "药剂",
+                "itemType" : "CONSUMABLE",
+                "itemCategory" : "法器",
+                "buyPrice" : 2,
+                "sellPrice" : 1,
+                "description" : "使用后你的团队所有面板数值+1持续两回合",
+                "itemTag" : null,
+                "itemTypeText" : "消耗品"
+              } ],
+              "reservedItems" : [ ],
+              "cellNameText" : "公共商店",
+              "freeRefreshes" : 0,
+              "inventoryGameId" : 2,
+              "inventoryScope" : "GAME",
+              "stateVersion" : 2
+            },
+            "shops" : [ {
+              "cellId" : null,
+              "cellName" : "公共商店",
+              "refreshSocialCost" : 2,
+              "shelfSize" : 3,
+              "items" : [ {
+                "shelfSlotId" : 4,
+                "itemId" : 1025,
+                "itemName" : "眼镜",
+                "itemType" : "EQUIPMENT",
+                "itemCategory" : "服装",
+                "buyPrice" : 3,
+                "sellPrice" : 2,
+                "description" : "装备后团队魅力+1，如果你的团队魅力≥5，则所有判定难度-1",
+                "itemTag" : null,
+                "itemTypeText" : "装备"
+              }, {
+                "shelfSlotId" : 5,
+                "itemId" : 1017,
+                "itemName" : "药剂",
+                "itemType" : "CONSUMABLE",
+                "itemCategory" : "法器",
+                "buyPrice" : 2,
+                "sellPrice" : 1,
+                "description" : "使用后你的团队所有面板数值+1持续两回合",
+                "itemTag" : null,
+                "itemTypeText" : "消耗品"
+              }, {
+                "shelfSlotId" : 6,
+                "itemId" : 1017,
+                "itemName" : "药剂",
+                "itemType" : "CONSUMABLE",
+                "itemCategory" : "法器",
+                "buyPrice" : 2,
+                "sellPrice" : 1,
+                "description" : "使用后你的团队所有面板数值+1持续两回合",
+                "itemTag" : null,
+                "itemTypeText" : "消耗品"
+              } ],
+              "reservedItems" : [ ],
+              "cellNameText" : "公共商店",
+              "freeRefreshes" : 0,
+              "inventoryGameId" : 2,
+              "inventoryScope" : "GAME",
+              "stateVersion" : 2
+            } ],
+            "shopAccessPoints" : [ {
+              "cellId" : 100009,
+              "cellNameText" : "集市",
+              "cellName" : "集市"
+            }, {
+              "cellId" : 100062,
+              "cellNameText" : "水晶集市",
+              "cellName" : "水晶集市"
+            }, {
+              "cellId" : 100091,
+              "cellNameText" : "商业街",
+              "cellName" : "商业街"
+            }, {
+              "cellId" : 100127,
+              "cellNameText" : "彩虹瀑布镇",
+              "cellName" : "彩虹瀑布镇"
+            } ],
+            "pendingReward" : null,
+            "availableActions" : [ {
+              "actionType" : "ABANDON_QUEST",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "放弃任务",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "ACCEPT_QUEST",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "接取任务",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "DISCARD_ITEM",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "弃置道具",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "DISMISS_PARTNER",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "遣散伙伴",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "DRAW_PARTNER_OFFER",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "翻开伙伴候选",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "END_TURN",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "结束回合",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "EQUIP_ITEM",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "装备道具",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "MOVE_ONE_STEP",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "移动",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "PAY_QUEST_RESOURCE",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "支付任务资源",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "PLAY_ITEM",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "打出道具",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "满社交任务判定",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "QUEST_SOCIAL_CHECK",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "任务判定",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "RECRUIT_PARTNER",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "招募伙伴",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "从候选中招募伙伴",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "REFRESH_QUEST_OFFERS",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "刷新公共任务",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "RESOLVE_TURN_START_EFFECT",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "处理回合开始效果",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "RESOURCE_EXCHANGE",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "资源交换",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "SHOP_BUY_ITEM",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "购买商店道具",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "SHOP_REFRESH",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "刷新商店",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "SHOP_SELL_ITEM",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "出售道具",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "STAFF_GAP_MOVE",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "STAFF_GAP_MOVE",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "SUBMIT_QUEST",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "提交任务结算",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "SUBMIT_QUEST_ITEM",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "提交任务道具",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "UNEQUIP_ITEM",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "收回装备",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "USE_CHARACTER_SKILL",
+              "available" : true,
+              "reason" : null,
+              "actionTypeText" : "使用角色技能",
+              "reasonText" : null
+            }, {
+              "actionType" : "USE_ITEM",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "使用道具",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "USE_RAILWAY",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "使用铁路",
+              "reasonText" : "先完成待掷骰判定"
+            }, {
+              "actionType" : "WORK",
+              "available" : false,
+              "reason" : "先完成待掷骰判定",
+              "actionTypeText" : "打工",
+              "reasonText" : "先完成待掷骰判定"
+            } ],
+            "characterSkillsVersion" : 1,
+            "characterSkills" : [ {
+              "skillEffectId" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+              "skillName" : "特权",
+              "sourceType" : "CHARACTER",
+              "sourceId" : 101,
+              "activationType" : "ACTIVE",
+              "actionType" : "USE_CHARACTER_SKILL",
+              "canExecute" : true,
+              "unavailableReasonCode" : null,
+              "unavailableReason" : null,
+              "maxUses" : 2,
+              "used" : 0,
+              "remainingUses" : 2,
+              "check" : {
+                "checkId" : 2,
+                "stateVersion" : 2,
+                "authorizationRound" : 0
+              },
+              "targets" : [ ],
+              "categories" : [ ]
+            } ],
+            "itemState" : {
+              "freeShopRefreshes" : 0,
+              "loadCapacity" : 2,
+              "partnerSlotsUsed" : 0,
+              "staffGapEnabled" : false,
+              "trailers" : [ ]
+            },
+            "staffGapTargets" : [ 100129, 100139 ],
+            "pendingCheck" : {
+              "attemptNo" : 1,
+              "attributeType" : null,
+              "attributeValue" : null,
+              "authorizationRound" : 0,
+              "businessSourceId" : 100020,
+              "businessType" : "FOREST_MOVE",
+              "canConfirm" : true,
+              "canDraw" : false,
+              "canReroll" : false,
+              "cancellationReason" : null,
+              "checkId" : 2,
+              "currentRoll" : {
+                "authorizationRound" : 0,
+                "rawDice" : 2,
+                "effectiveDice" : 2,
+                "fixedEffectSource" : null,
+                "fixedEffectId" : null,
+                "generatedAt" : "2026-12-11T13:36:06.563169500",
+                "origin" : "PLAYER"
+              },
+              "diceProtocol" : "SERVER_DICE_V1",
+              "diceState" : "ROLLED",
+              "difficulty" : null,
+              "drawUnavailableReason" : "ALREADY_GENERATED",
+              "expiresAt" : "2026-12-11T13:38:06",
+              "fallbackUsed" : false,
+              "gameId" : 2,
+              "modifier" : null,
+              "nextRerollSocialCost" : 0,
+              "personalTurnNo" : 1,
+              "playerId" : 3,
+              "preparation" : {
+                "fromCellId" : 100020,
+                "requestedTargetCellId" : 100008,
+                "fromQ" : -2,
+                "fromR" : 6,
+                "targetQ" : -1,
+                "targetR" : 5,
+                "directionIndex" : 5,
+                "costSpeed" : 1,
+                "costCoins" : 0,
+                "businessType" : "FOREST_MOVE",
+                "sourceId" : 100020,
+                "cellId" : 100020,
+                "socialCost" : 0,
+                "operationId" : "98b1c8b2-8f5c-41de-bf74-a56964b4c033",
+                "diceProtocol" : "SERVER_DICE_V1",
+                "serverDice" : {
+                  "rolls" : [ {
+                    "authorizationRound" : 0,
+                    "rawDice" : 2,
+                    "effectiveDice" : 2,
+                    "fixedEffectSource" : null,
+                    "fixedEffectId" : null,
+                    "generatedAt" : "2026-12-11T13:36:06.563169500",
+                    "origin" : "PLAYER"
+                  } ],
+                  "phase" : "ROLLED",
+                  "current" : {
+                    "authorizationRound" : 0,
+                    "rawDice" : 2,
+                    "effectiveDice" : 2,
+                    "fixedEffectSource" : null,
+                    "fixedEffectId" : null,
+                    "generatedAt" : "2026-12-11T13:36:06.563169500",
+                    "origin" : "PLAYER"
+                  }
+                }
+              },
+              "questId" : null,
+              "questResolution" : null,
+              "remainingSocial" : 3,
+              "rerollChain" : {
+                "personalTurnNo" : 1,
+                "claimed" : false,
+                "checkId" : null,
+                "status" : "UNCLAIMED",
+                "freeUsed" : false,
+                "paidUsed" : false
+              },
+              "rerollUnavailableReason" : "NO_ACTIVE_SWEETIE_BELLE",
+              "rollType" : "INITIAL",
+              "settlementOperationId" : null,
+              "socialCost" : 0,
+              "stateVersion" : 2,
+              "status" : "WAITING_ROLL"
+            },
+            "finalResult" : null,
+            "publicOperationVersion" : 2,
+            "publicOperationTransport" : "POLLING",
+            "publicOperation" : {
+              "gameId" : 2,
+              "operationSeq" : 1,
+              "cursor" : "2:1"
+            }
+          },
+          "gameStatusText" : "游戏中"
+        },
+        "errorCode" : null,
+        "msg" : "success"
+      },
+      "viewerPlayerId" : 3
+    },
+    "skillPlus4" : {
+      "method" : "POST",
+      "path" : "/api/v1/games/2/actions",
+      "requestBody" : {
+        "actionType" : "USE_CHARACTER_SKILL",
+        "requestId" : "46071bec-3b96-4871-b07b-5547dc20a114",
+        "playerId" : 3,
+        "stateVersion" : 2,
+        "payload" : {
+          "skillEffectId" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3"
+        }
+      },
+      "httpStatus" : 200,
+      "response" : {
+        "code" : 1,
+        "data" : {
+          "actionType" : "USE_CHARACTER_SKILL",
+          "actionTypeText" : "使用角色技能",
+          "animations" : [ ],
+          "bossProgress" : null,
+          "characterSkill" : {
+            "effectCode" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+            "checkId" : 2,
+            "authorizationRound" : 0,
+            "amount" : 4,
+            "skillBonus" : 4,
+            "rawDice" : 2,
+            "effectiveDice" : 2,
+            "directionDice" : 6,
+            "skillEffectId" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+            "skillName" : "特权",
+            "used" : 1,
+            "remainingUses" : 1
+          },
+          "deckDraws" : [ ],
+          "gameId" : 2,
+          "investigation" : null,
+          "itemSell" : null,
+          "itemUse" : null,
+          "logs" : [ "使用角色技能已完成。" ],
+          "movement" : null,
+          "newStateVersion" : 3,
+          "nextAvailableActions" : [ {
+            "actionType" : "ABANDON_QUEST",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "放弃任务",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "ACCEPT_QUEST",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "接取任务",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "DISCARD_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "弃置道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "DISMISS_PARTNER",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "遣散伙伴",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "DRAW_PARTNER_OFFER",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "翻开伙伴候选",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "END_TURN",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "结束回合",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "EQUIP_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "装备道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "MOVE_ONE_STEP",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "移动",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "PAY_QUEST_RESOURCE",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "支付任务资源",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "PLAY_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "打出道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "满社交任务判定",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "QUEST_SOCIAL_CHECK",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "任务判定",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "RECRUIT_PARTNER",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "招募伙伴",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "从候选中招募伙伴",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "REFRESH_QUEST_OFFERS",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "刷新公共任务",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "RESOLVE_TURN_START_EFFECT",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "处理回合开始效果",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "RESOURCE_EXCHANGE",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "资源交换",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "SHOP_BUY_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "购买商店道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "SHOP_REFRESH",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "刷新商店",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "SHOP_SELL_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "出售道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "STAFF_GAP_MOVE",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "STAFF_GAP_MOVE",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "SUBMIT_QUEST",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "提交任务结算",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "SUBMIT_QUEST_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "提交任务道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "UNEQUIP_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "收回装备",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "USE_CHARACTER_SKILL",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "使用角色技能",
+            "reasonText" : null
+          }, {
+            "actionType" : "USE_ITEM",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "使用道具",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "USE_RAILWAY",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "使用铁路",
+            "reasonText" : "先完成待掷骰判定"
+          }, {
+            "actionType" : "WORK",
+            "available" : false,
+            "reason" : "先完成待掷骰判定",
+            "actionTypeText" : "打工",
+            "reasonText" : "先完成待掷骰判定"
+          } ],
+          "oldStateVersion" : 2,
+          "partnerOffer" : null,
+          "partnerRecruit" : null,
+          "pendingCheck" : {
+            "attemptNo" : 1,
+            "attributeType" : null,
+            "attributeValue" : null,
+            "authorizationRound" : 0,
+            "businessSourceId" : 100020,
+            "businessType" : "FOREST_MOVE",
+            "canConfirm" : true,
+            "canDraw" : false,
+            "canReroll" : false,
+            "cancellationReason" : null,
+            "checkId" : 2,
+            "currentRoll" : {
+              "authorizationRound" : 0,
+              "rawDice" : 2,
+              "effectiveDice" : 2,
+              "fixedEffectSource" : null,
+              "fixedEffectId" : null,
+              "generatedAt" : "2026-12-11T13:36:06.563169500",
+              "origin" : "PLAYER",
+              "skillBonus" : 4,
+              "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+              "directionDice" : 6
+            },
+            "diceProtocol" : "SERVER_DICE_V1",
+            "diceState" : "ROLLED",
+            "difficulty" : null,
+            "drawUnavailableReason" : "ALREADY_GENERATED",
+            "expiresAt" : "2026-12-11T13:38:06",
+            "fallbackUsed" : false,
+            "gameId" : 2,
+            "modifier" : null,
+            "nextRerollSocialCost" : 0,
+            "personalTurnNo" : 1,
+            "playerId" : 3,
+            "preparation" : {
+              "fromCellId" : 100020,
+              "requestedTargetCellId" : 100008,
+              "fromQ" : -2,
+              "fromR" : 6,
+              "targetQ" : -1,
+              "targetR" : 5,
+              "directionIndex" : 5,
+              "costSpeed" : 1,
+              "costCoins" : 0,
+              "businessType" : "FOREST_MOVE",
+              "sourceId" : 100020,
+              "cellId" : 100020,
+              "socialCost" : 0,
+              "operationId" : "98b1c8b2-8f5c-41de-bf74-a56964b4c033",
+              "diceProtocol" : "SERVER_DICE_V1",
+              "serverDice" : {
+                "rolls" : [ {
+                  "authorizationRound" : 0,
+                  "rawDice" : 2,
+                  "effectiveDice" : 2,
+                  "fixedEffectSource" : null,
+                  "fixedEffectId" : null,
+                  "generatedAt" : "2026-12-11T13:36:06.563169500",
+                  "origin" : "PLAYER",
+                  "skillBonus" : 4,
+                  "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                  "directionDice" : 6
+                } ],
+                "phase" : "ROLLED",
+                "current" : {
+                  "authorizationRound" : 0,
+                  "rawDice" : 2,
+                  "effectiveDice" : 2,
+                  "fixedEffectSource" : null,
+                  "fixedEffectId" : null,
+                  "generatedAt" : "2026-12-11T13:36:06.563169500",
+                  "origin" : "PLAYER",
+                  "skillBonus" : 4,
+                  "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                  "directionDice" : 6
+                }
+              }
+            },
+            "questId" : null,
+            "questResolution" : null,
+            "remainingSocial" : 3,
+            "rerollChain" : {
+              "personalTurnNo" : 1,
+              "claimed" : false,
+              "checkId" : null,
+              "status" : "UNCLAIMED",
+              "freeUsed" : false,
+              "paidUsed" : false
+            },
+            "rerollUnavailableReason" : "NO_ACTIVE_SWEETIE_BELLE",
+            "rollType" : "INITIAL",
+            "settlementOperationId" : null,
+            "socialCost" : 0,
+            "stateVersion" : 3,
+            "status" : "WAITING_ROLL"
+          },
+          "playerFacingLogs" : [ "使用角色技能已完成" ],
+          "playerFacingMessage" : "你使用了角色技能。",
+          "playerViewState" : {
+            "gameId" : 2,
+            "mapConfigId" : 1,
+            "gameStatus" : "RUNNING",
+            "currentRound" : 1,
+            "currentTurnUserId" : 3,
+            "currentTurnSeq" : 1,
+            "stateVersion" : 3,
+            "winnerUserId" : null,
+            "players" : [ {
+              "activeItemEffects" : [ ],
+              "characterSkillEffectId" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+              "characterSkillName" : "特权",
+              "characterSkillText" : "本局两次，已出点待确认时本次最终数值+4；重投清除本轮加成",
+              "coins" : 3,
+              "currentCellCode" : "B1",
+              "currentCellId" : 100020,
+              "currentCellName" : "无尽之森",
+              "currentCellNameText" : "无尽之森",
+              "currentSocialPoints" : 3,
+              "currentSpeedPoints" : 1,
+              "effectiveAttributes" : {
+                "strength" : 2,
+                "speed" : 2,
+                "social" : 3,
+                "charm" : 2,
+                "magic" : 2,
+                "mind" : 3
+              },
+              "equivalentPrestige" : 0,
+              "initialCharacterCode" : "INITIAL_CHANCE_DICE",
+              "initialCharacterId" : 101,
+              "initialCharacterName" : "机遇骰子",
+              "initialCharacterTitle" : "吉祥物",
+              "isConnected" : 1,
+              "nickname" : "取样甲",
+              "playerId" : 3,
+              "prestige" : 0,
+              "turnOrder" : 1,
+              "userId" : 3
+            }, {
+              "activeItemEffects" : [ ],
+              "characterSkillEffectId" : "CHARACTER_YE_LING_EXTRA_TURN_PENDING",
+              "characterSkillName" : "通宵",
+              "characterSkillText" : "获得一个额外回合（一局一次）",
+              "coins" : 3,
+              "currentCellCode" : "A10",
+              "currentCellId" : 100010,
+              "currentCellName" : "市政厅",
+              "currentCellNameText" : "市政厅",
+              "currentSocialPoints" : 0,
+              "currentSpeedPoints" : 0,
+              "effectiveAttributes" : {
+                "strength" : 2,
+                "speed" : 3,
+                "social" : 2,
+                "charm" : 2,
+                "magic" : 3,
+                "mind" : 2
+              },
+              "equivalentPrestige" : 0,
+              "initialCharacterCode" : "INITIAL_YE_LING",
+              "initialCharacterId" : 109,
+              "initialCharacterName" : "夜灵",
+              "initialCharacterTitle" : "夜骐",
+              "isConnected" : 1,
+              "nickname" : "取样乙",
+              "playerId" : 4,
+              "prestige" : 0,
+              "turnOrder" : 2,
+              "userId" : 4
+            } ],
+            "engineState" : {
+              "engineVersion" : "EVENT_V2",
+              "batchId" : "CORE_9_PUBLIC_SHOP",
+              "connectionPolicy" : {
+                "heartbeatSeconds" : 5,
+                "reconnectWaitSeconds" : 10,
+                "initialGraceSeconds" : 45,
+                "timeoutSeconds" : 15
+              },
+              "movementRulesVersion" : 2,
+              "questSubmissionVersion" : 1,
+              "partnerRecruitmentVersion" : 1,
+              "serverDiceVersion" : 1,
+              "phase" : "MIDDLE",
+              "phaseCursor" : 0,
+              "personalTurnNo" : 1,
+              "isExtraTurn" : false,
+              "pausedReason" : null,
+              "currentPlayerId" : 3,
+              "personalTurns" : [ {
+                "personalTurnNo" : 1,
+                "playerId" : 3
+              }, {
+                "personalTurnNo" : 0,
+                "playerId" : 4
+              } ],
+              "publicShop" : {
+                "cellId" : null,
+                "cellName" : "公共商店",
+                "refreshSocialCost" : 2,
+                "shelfSize" : 3,
+                "items" : [ {
+                  "shelfSlotId" : 4,
+                  "itemId" : 1025,
+                  "itemName" : "眼镜",
+                  "itemType" : "EQUIPMENT",
+                  "itemCategory" : "服装",
+                  "buyPrice" : 3,
+                  "sellPrice" : 2,
+                  "description" : "装备后团队魅力+1，如果你的团队魅力≥5，则所有判定难度-1",
+                  "itemTag" : null,
+                  "itemTypeText" : "装备"
+                }, {
+                  "shelfSlotId" : 5,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 6,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                } ],
+                "reservedItems" : [ ],
+                "cellNameText" : "公共商店",
+                "freeRefreshes" : 0,
+                "inventoryGameId" : 2,
+                "inventoryScope" : "GAME",
+                "stateVersion" : 3
+              },
+              "shops" : [ {
+                "cellId" : null,
+                "cellName" : "公共商店",
+                "refreshSocialCost" : 2,
+                "shelfSize" : 3,
+                "items" : [ {
+                  "shelfSlotId" : 4,
+                  "itemId" : 1025,
+                  "itemName" : "眼镜",
+                  "itemType" : "EQUIPMENT",
+                  "itemCategory" : "服装",
+                  "buyPrice" : 3,
+                  "sellPrice" : 2,
+                  "description" : "装备后团队魅力+1，如果你的团队魅力≥5，则所有判定难度-1",
+                  "itemTag" : null,
+                  "itemTypeText" : "装备"
+                }, {
+                  "shelfSlotId" : 5,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 6,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                } ],
+                "reservedItems" : [ ],
+                "cellNameText" : "公共商店",
+                "freeRefreshes" : 0,
+                "inventoryGameId" : 2,
+                "inventoryScope" : "GAME",
+                "stateVersion" : 3
+              } ],
+              "shopAccessPoints" : [ {
+                "cellId" : 100009,
+                "cellNameText" : "集市",
+                "cellName" : "集市"
+              }, {
+                "cellId" : 100062,
+                "cellNameText" : "水晶集市",
+                "cellName" : "水晶集市"
+              }, {
+                "cellId" : 100091,
+                "cellNameText" : "商业街",
+                "cellName" : "商业街"
+              }, {
+                "cellId" : 100127,
+                "cellNameText" : "彩虹瀑布镇",
+                "cellName" : "彩虹瀑布镇"
+              } ],
+              "pendingReward" : null,
+              "availableActions" : [ {
+                "actionType" : "ABANDON_QUEST",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "放弃任务",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "ACCEPT_QUEST",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "接取任务",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "DISCARD_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "弃置道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "DISMISS_PARTNER",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "遣散伙伴",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "DRAW_PARTNER_OFFER",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "翻开伙伴候选",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "END_TURN",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "结束回合",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "EQUIP_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "装备道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "MOVE_ONE_STEP",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "移动",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "PAY_QUEST_RESOURCE",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "支付任务资源",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "PLAY_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "打出道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "满社交任务判定",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "QUEST_SOCIAL_CHECK",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "任务判定",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "RECRUIT_PARTNER",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "招募伙伴",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "从候选中招募伙伴",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "REFRESH_QUEST_OFFERS",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "刷新公共任务",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "RESOLVE_TURN_START_EFFECT",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "处理回合开始效果",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "RESOURCE_EXCHANGE",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "资源交换",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "SHOP_BUY_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "购买商店道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "SHOP_REFRESH",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "刷新商店",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "SHOP_SELL_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "出售道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "STAFF_GAP_MOVE",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "STAFF_GAP_MOVE",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "SUBMIT_QUEST",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "提交任务结算",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "SUBMIT_QUEST_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "提交任务道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "UNEQUIP_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "收回装备",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "USE_CHARACTER_SKILL",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "使用角色技能",
+                "reasonText" : null
+              }, {
+                "actionType" : "USE_ITEM",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "使用道具",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "USE_RAILWAY",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "使用铁路",
+                "reasonText" : "先完成待掷骰判定"
+              }, {
+                "actionType" : "WORK",
+                "available" : false,
+                "reason" : "先完成待掷骰判定",
+                "actionTypeText" : "打工",
+                "reasonText" : "先完成待掷骰判定"
+              } ],
+              "characterSkillsVersion" : 1,
+              "characterSkills" : [ {
+                "skillEffectId" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                "skillName" : "特权",
+                "sourceType" : "CHARACTER",
+                "sourceId" : 101,
+                "activationType" : "ACTIVE",
+                "actionType" : "USE_CHARACTER_SKILL",
+                "canExecute" : true,
+                "unavailableReasonCode" : null,
+                "unavailableReason" : null,
+                "maxUses" : 2,
+                "used" : 1,
+                "remainingUses" : 1,
+                "check" : {
+                  "checkId" : 2,
+                  "stateVersion" : 3,
+                  "authorizationRound" : 0
+                },
+                "targets" : [ ],
+                "categories" : [ ]
+              } ],
+              "itemState" : {
+                "freeShopRefreshes" : 0,
+                "loadCapacity" : 2,
+                "partnerSlotsUsed" : 0,
+                "staffGapEnabled" : false,
+                "trailers" : [ ]
+              },
+              "staffGapTargets" : [ 100129, 100139 ],
+              "pendingCheck" : {
+                "attemptNo" : 1,
+                "attributeType" : null,
+                "attributeValue" : null,
+                "authorizationRound" : 0,
+                "businessSourceId" : 100020,
+                "businessType" : "FOREST_MOVE",
+                "canConfirm" : true,
+                "canDraw" : false,
+                "canReroll" : false,
+                "cancellationReason" : null,
+                "checkId" : 2,
+                "currentRoll" : {
+                  "authorizationRound" : 0,
+                  "rawDice" : 2,
+                  "effectiveDice" : 2,
+                  "fixedEffectSource" : null,
+                  "fixedEffectId" : null,
+                  "generatedAt" : "2026-12-11T13:36:06.563169500",
+                  "origin" : "PLAYER",
+                  "skillBonus" : 4,
+                  "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                  "directionDice" : 6
+                },
+                "diceProtocol" : "SERVER_DICE_V1",
+                "diceState" : "ROLLED",
+                "difficulty" : null,
+                "drawUnavailableReason" : "ALREADY_GENERATED",
+                "expiresAt" : "2026-12-11T13:38:06",
+                "fallbackUsed" : false,
+                "gameId" : 2,
+                "modifier" : null,
+                "nextRerollSocialCost" : 0,
+                "personalTurnNo" : 1,
+                "playerId" : 3,
+                "preparation" : {
+                  "fromCellId" : 100020,
+                  "requestedTargetCellId" : 100008,
+                  "fromQ" : -2,
+                  "fromR" : 6,
+                  "targetQ" : -1,
+                  "targetR" : 5,
+                  "directionIndex" : 5,
+                  "costSpeed" : 1,
+                  "costCoins" : 0,
+                  "businessType" : "FOREST_MOVE",
+                  "sourceId" : 100020,
+                  "cellId" : 100020,
+                  "socialCost" : 0,
+                  "operationId" : "98b1c8b2-8f5c-41de-bf74-a56964b4c033",
+                  "diceProtocol" : "SERVER_DICE_V1",
+                  "serverDice" : {
+                    "rolls" : [ {
+                      "authorizationRound" : 0,
+                      "rawDice" : 2,
+                      "effectiveDice" : 2,
+                      "fixedEffectSource" : null,
+                      "fixedEffectId" : null,
+                      "generatedAt" : "2026-12-11T13:36:06.563169500",
+                      "origin" : "PLAYER",
+                      "skillBonus" : 4,
+                      "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                      "directionDice" : 6
+                    } ],
+                    "phase" : "ROLLED",
+                    "current" : {
+                      "authorizationRound" : 0,
+                      "rawDice" : 2,
+                      "effectiveDice" : 2,
+                      "fixedEffectSource" : null,
+                      "fixedEffectId" : null,
+                      "generatedAt" : "2026-12-11T13:36:06.563169500",
+                      "origin" : "PLAYER",
+                      "skillBonus" : 4,
+                      "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                      "directionDice" : 6
+                    }
+                  }
+                },
+                "questId" : null,
+                "questResolution" : null,
+                "remainingSocial" : 3,
+                "rerollChain" : {
+                  "personalTurnNo" : 1,
+                  "claimed" : false,
+                  "checkId" : null,
+                  "status" : "UNCLAIMED",
+                  "freeUsed" : false,
+                  "paidUsed" : false
+                },
+                "rerollUnavailableReason" : "NO_ACTIVE_SWEETIE_BELLE",
+                "rollType" : "INITIAL",
+                "settlementOperationId" : null,
+                "socialCost" : 0,
+                "stateVersion" : 3,
+                "status" : "WAITING_ROLL"
+              },
+              "finalResult" : null,
+              "publicOperationVersion" : 2,
+              "publicOperationTransport" : "POLLING",
+              "publicOperation" : {
+                "gameId" : 2,
+                "operationSeq" : 2,
+                "cursor" : "2:2"
+              }
+            },
+            "gameStatusText" : "游戏中"
+          },
+          "questCheck" : null,
+          "questUpdates" : [ ],
+          "resultType" : "USE_CHARACTER_SKILL",
+          "resultTypeText" : "角色技能已生效",
+          "shopBuy" : null,
+          "shopRefresh" : null,
+          "work" : null
+        },
+        "errorCode" : null,
+        "msg" : "success"
+      },
+      "viewerPlayerId" : 3
+    },
+    "publicSkill" : {
+      "method" : "GET",
+      "path" : "/api/v1/games/2/public-operations?limit=100",
+      "requestBody" : null,
+      "httpStatus" : 200,
+      "response" : {
+        "code" : 1,
+        "data" : {
+          "gameId" : 2,
+          "nextCursor" : "2:2",
+          "operations" : [ {
+            "gameId" : 2,
+            "operationSeq" : 1,
+            "cursor" : "2:1",
+            "operationId" : "6800e301-2c16-4d52-906d-2a42cff4024d",
+            "flowId" : "42653dbd-5473-4d9a-aa73-9d5fd967d747",
+            "actorPlayerId" : 3,
+            "operationType" : "CHECK_PREPARED",
+            "origin" : "PLAYER",
+            "payload" : {
+              "actionType" : "MOVE_ONE_STEP",
+              "deckDraws" : [ ],
+              "questUpdates" : [ ],
+              "actualGains" : [ ],
+              "pendingRewardsCreated" : [ ],
+              "check" : {
+                "business_type" : "FOREST_MOVE",
+                "attribute_type" : null,
+                "attribute_value" : null,
+                "modifier" : null,
+                "difficulty" : null,
+                "social_cost" : 0,
+                "status" : "WAITING_ROLL",
+                "authorization_round" : 0,
+                "effective_dice" : null,
+                "success" : null,
+                "final_value" : null,
+                "fallback_used" : false,
+                "checkId" : 2,
+                "cellId" : 100020,
+                "expiresAt" : "2026-12-11T13:38:06",
+                "diceProtocol" : "SERVER_DICE_V1",
+                "diceState" : "ROLLED",
+                "currentRoll" : {
+                  "authorizationRound" : 0,
+                  "effectiveDice" : 2,
+                  "fixedEffectSource" : null,
+                  "generatedAt" : "2026-12-11T13:36:06.563169500",
+                  "origin" : "PLAYER"
+                },
+                "direction" : {
+                  "fromCellId" : 100020,
+                  "requestedTargetCellId" : 100008,
+                  "directionIndex" : 5,
+                  "costSpeed" : 1,
+                  "costCoins" : 0
+                }
+              },
+              "baseCost" : {
+                "social" : 0,
+                "speed" : 1
+              },
+              "displayOpen" : true
+            },
+            "createdAt" : "2026-12-11T13:36:06.594606"
+          }, {
+            "gameId" : 2,
+            "operationSeq" : 2,
+            "cursor" : "2:2",
+            "operationId" : "6467070c-dd80-432f-9f1a-e254b5d23dcb",
+            "flowId" : "42653dbd-5473-4d9a-aa73-9d5fd967d747",
+            "actorPlayerId" : 3,
+            "operationType" : "SKILL_USED",
+            "origin" : "PLAYER",
+            "payload" : {
+              "skill" : {
+                "skill_name" : "特权",
+                "skill_text" : "本局两次，已出点待确认时本次最终数值+4；重投清除本轮加成",
+                "skill_effect_id" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3"
+              },
+              "effect" : {
+                "affectsCurrentRoll" : true,
+                "appliesTo" : "CURRENT_ROLL",
+                "status" : "APPLIED"
+              },
+              "check" : {
+                "business_type" : "FOREST_MOVE",
+                "attribute_type" : null,
+                "attribute_value" : null,
+                "modifier" : null,
+                "difficulty" : null,
+                "social_cost" : 0,
+                "status" : "WAITING_ROLL",
+                "authorization_round" : 0,
+                "effective_dice" : null,
+                "success" : null,
+                "final_value" : null,
+                "fallback_used" : false,
+                "checkId" : 2,
+                "cellId" : 100020,
+                "expiresAt" : "2026-12-11T13:38:06",
+                "diceProtocol" : "SERVER_DICE_V1",
+                "diceState" : "ROLLED",
+                "currentRoll" : {
+                  "authorizationRound" : 0,
+                  "effectiveDice" : 2,
+                  "fixedEffectSource" : null,
+                  "generatedAt" : "2026-12-11T13:36:06.563169500",
+                  "origin" : "PLAYER",
+                  "skillBonus" : 4,
+                  "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                  "directionDice" : 6
+                },
+                "direction" : {
+                  "fromCellId" : 100020,
+                  "requestedTargetCellId" : 100008,
+                  "directionIndex" : 5,
+                  "costSpeed" : 1,
+                  "costCoins" : 0
+                }
+              },
+              "displayOpen" : true
+            },
+            "createdAt" : "2026-12-11T13:36:06.667152"
+          } ],
+          "hasMore" : false
+        },
+        "errorCode" : null,
+        "msg" : "success"
+      },
+      "viewerPlayerId" : 4
+    },
+    "pendingAfterSkill" : {
+      "method" : "GET",
+      "path" : "/api/v1/games/2/checks/pending",
+      "requestBody" : null,
+      "httpStatus" : 200,
+      "response" : {
+        "code" : 1,
+        "data" : {
+          "attemptNo" : 1,
+          "attributeType" : null,
+          "attributeValue" : null,
+          "authorizationRound" : 0,
+          "businessSourceId" : 100020,
+          "businessType" : "FOREST_MOVE",
+          "canConfirm" : true,
+          "canDraw" : false,
+          "canReroll" : false,
+          "cancellationReason" : null,
+          "checkId" : 2,
+          "currentRoll" : {
+            "authorizationRound" : 0,
+            "rawDice" : 2,
+            "effectiveDice" : 2,
+            "fixedEffectSource" : null,
+            "fixedEffectId" : null,
+            "generatedAt" : "2026-12-11T13:36:06.563169500",
+            "origin" : "PLAYER",
+            "skillBonus" : 4,
+            "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+            "directionDice" : 6
+          },
+          "diceProtocol" : "SERVER_DICE_V1",
+          "diceState" : "ROLLED",
+          "difficulty" : null,
+          "drawUnavailableReason" : "ALREADY_GENERATED",
+          "expiresAt" : "2026-12-11T13:38:06",
+          "fallbackUsed" : false,
+          "gameId" : 2,
+          "modifier" : null,
+          "nextRerollSocialCost" : 0,
+          "personalTurnNo" : 1,
+          "playerId" : 3,
+          "preparation" : {
+            "fromCellId" : 100020,
+            "requestedTargetCellId" : 100008,
+            "fromQ" : -2,
+            "fromR" : 6,
+            "targetQ" : -1,
+            "targetR" : 5,
+            "directionIndex" : 5,
+            "costSpeed" : 1,
+            "costCoins" : 0,
+            "businessType" : "FOREST_MOVE",
+            "sourceId" : 100020,
+            "cellId" : 100020,
+            "socialCost" : 0,
+            "operationId" : "98b1c8b2-8f5c-41de-bf74-a56964b4c033",
+            "diceProtocol" : "SERVER_DICE_V1",
+            "serverDice" : {
+              "rolls" : [ {
+                "authorizationRound" : 0,
+                "rawDice" : 2,
+                "effectiveDice" : 2,
+                "fixedEffectSource" : null,
+                "fixedEffectId" : null,
+                "generatedAt" : "2026-12-11T13:36:06.563169500",
+                "origin" : "PLAYER",
+                "skillBonus" : 4,
+                "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                "directionDice" : 6
+              } ],
+              "phase" : "ROLLED",
+              "current" : {
+                "authorizationRound" : 0,
+                "rawDice" : 2,
+                "effectiveDice" : 2,
+                "fixedEffectSource" : null,
+                "fixedEffectId" : null,
+                "generatedAt" : "2026-12-11T13:36:06.563169500",
+                "origin" : "PLAYER",
+                "skillBonus" : 4,
+                "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                "directionDice" : 6
+              }
+            }
+          },
+          "questId" : null,
+          "questResolution" : null,
+          "remainingSocial" : 3,
+          "rerollChain" : {
+            "personalTurnNo" : 1,
+            "claimed" : false,
+            "checkId" : null,
+            "status" : "UNCLAIMED",
+            "freeUsed" : false,
+            "paidUsed" : false
+          },
+          "rerollUnavailableReason" : "NO_ACTIVE_SWEETIE_BELLE",
+          "rollType" : "INITIAL",
+          "settlementOperationId" : null,
+          "socialCost" : 0,
+          "stateVersion" : 3,
+          "status" : "WAITING_ROLL"
+        },
+        "errorCode" : null,
+        "msg" : "success"
+      },
+      "viewerPlayerId" : 3
+    },
+    "confirmed" : {
+      "method" : "POST",
+      "path" : "/api/v1/games/2/checks/2/confirm",
+      "requestBody" : {
+        "stateVersion" : 3,
+        "requestId" : "8e1d68af-cfd7-42f5-8f7c-c22b7f68d3f1",
+        "authorizationRound" : 0
+      },
+      "httpStatus" : 200,
+      "response" : {
+        "code" : 1,
+        "data" : {
+          "pendingCheck" : {
+            "attemptNo" : 1,
+            "attributeType" : null,
+            "attributeValue" : null,
+            "authorizationRound" : 0,
+            "businessSourceId" : 100020,
+            "businessType" : "FOREST_MOVE",
+            "canConfirm" : false,
+            "canDraw" : false,
+            "canReroll" : false,
+            "cancellationReason" : null,
+            "checkId" : 2,
+            "confirmUnavailableReason" : "CHECK_FINALIZED",
+            "currentRoll" : {
+              "authorizationRound" : 0,
+              "rawDice" : 2,
+              "effectiveDice" : 2,
+              "fixedEffectSource" : null,
+              "fixedEffectId" : null,
+              "generatedAt" : "2026-12-11T13:36:06.563169500",
+              "origin" : "PLAYER",
+              "skillBonus" : 4,
+              "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+              "directionDice" : 6
+            },
+            "diceProtocol" : "SERVER_DICE_V1",
+            "diceState" : "COMPLETED",
+            "difficulty" : null,
+            "drawUnavailableReason" : "CHECK_FINALIZED",
+            "expiresAt" : "2026-12-11T13:38:06",
+            "fallbackUsed" : false,
+            "gameId" : 2,
+            "modifier" : null,
+            "nextRerollSocialCost" : 0,
+            "personalTurnNo" : 1,
+            "playerId" : 3,
+            "preparation" : {
+              "fromCellId" : 100020,
+              "requestedTargetCellId" : 100008,
+              "fromQ" : -2,
+              "fromR" : 6,
+              "targetQ" : -1,
+              "targetR" : 5,
+              "directionIndex" : 5,
+              "costSpeed" : 1,
+              "costCoins" : 0,
+              "businessType" : "FOREST_MOVE",
+              "sourceId" : 100020,
+              "cellId" : 100020,
+              "socialCost" : 0,
+              "operationId" : "98b1c8b2-8f5c-41de-bf74-a56964b4c033",
+              "diceProtocol" : "SERVER_DICE_V1",
+              "serverDice" : {
+                "rolls" : [ {
+                  "authorizationRound" : 0,
+                  "rawDice" : 2,
+                  "effectiveDice" : 2,
+                  "fixedEffectSource" : null,
+                  "fixedEffectId" : null,
+                  "generatedAt" : "2026-12-11T13:36:06.563169500",
+                  "origin" : "PLAYER",
+                  "skillBonus" : 4,
+                  "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                  "directionDice" : 6
+                } ],
+                "phase" : "COMPLETED",
+                "current" : {
+                  "authorizationRound" : 0,
+                  "rawDice" : 2,
+                  "effectiveDice" : 2,
+                  "fixedEffectSource" : null,
+                  "fixedEffectId" : null,
+                  "generatedAt" : "2026-12-11T13:36:06.563169500",
+                  "origin" : "PLAYER",
+                  "skillBonus" : 4,
+                  "skillEffectSource" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                  "directionDice" : 6
+                }
+              }
+            },
+            "questId" : null,
+            "questResolution" : null,
+            "remainingSocial" : 3,
+            "rerollChain" : {
+              "personalTurnNo" : 1,
+              "claimed" : false,
+              "checkId" : null,
+              "status" : "UNCLAIMED",
+              "freeUsed" : false,
+              "paidUsed" : false
+            },
+            "rerollUnavailableReason" : "CHECK_FINALIZED",
+            "rollType" : "INITIAL",
+            "settlementOperationId" : "8e1d68af-cfd7-42f5-8f7c-c22b7f68d3f1",
+            "socialCost" : 0,
+            "stateVersion" : 4,
+            "status" : "COMPLETED"
+          },
+          "submittedDice" : 2,
+          "effectiveDice" : 6,
+          "checkResult" : null,
+          "questUpdates" : [ ],
+          "playerViewState" : {
+            "gameId" : 2,
+            "mapConfigId" : 1,
+            "gameStatus" : "RUNNING",
+            "currentRound" : 1,
+            "currentTurnUserId" : 3,
+            "currentTurnSeq" : 1,
+            "stateVersion" : 4,
+            "winnerUserId" : null,
+            "players" : [ {
+              "activeItemEffects" : [ ],
+              "characterSkillEffectId" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+              "characterSkillName" : "特权",
+              "characterSkillText" : "本局两次，已出点待确认时本次最终数值+4；重投清除本轮加成",
+              "coins" : 3,
+              "currentCellCode" : "A13",
+              "currentCellId" : 100013,
+              "currentCellName" : "方糖屋",
+              "currentCellNameText" : "方糖屋",
+              "currentSocialPoints" : 3,
+              "currentSpeedPoints" : 1,
+              "effectiveAttributes" : {
+                "strength" : 2,
+                "speed" : 2,
+                "social" : 3,
+                "charm" : 2,
+                "magic" : 2,
+                "mind" : 3
+              },
+              "equivalentPrestige" : 0,
+              "initialCharacterCode" : "INITIAL_CHANCE_DICE",
+              "initialCharacterId" : 101,
+              "initialCharacterName" : "机遇骰子",
+              "initialCharacterTitle" : "吉祥物",
+              "isConnected" : 1,
+              "nickname" : "取样甲",
+              "playerId" : 3,
+              "prestige" : 0,
+              "turnOrder" : 1,
+              "userId" : 3
+            }, {
+              "activeItemEffects" : [ ],
+              "characterSkillEffectId" : "CHARACTER_YE_LING_EXTRA_TURN_PENDING",
+              "characterSkillName" : "通宵",
+              "characterSkillText" : "获得一个额外回合（一局一次）",
+              "coins" : 3,
+              "currentCellCode" : "A10",
+              "currentCellId" : 100010,
+              "currentCellName" : "市政厅",
+              "currentCellNameText" : "市政厅",
+              "currentSocialPoints" : 0,
+              "currentSpeedPoints" : 0,
+              "effectiveAttributes" : {
+                "strength" : 2,
+                "speed" : 3,
+                "social" : 2,
+                "charm" : 2,
+                "magic" : 3,
+                "mind" : 2
+              },
+              "equivalentPrestige" : 0,
+              "initialCharacterCode" : "INITIAL_YE_LING",
+              "initialCharacterId" : 109,
+              "initialCharacterName" : "夜灵",
+              "initialCharacterTitle" : "夜骐",
+              "isConnected" : 1,
+              "nickname" : "取样乙",
+              "playerId" : 4,
+              "prestige" : 0,
+              "turnOrder" : 2,
+              "userId" : 4
+            } ],
+            "engineState" : {
+              "engineVersion" : "EVENT_V2",
+              "batchId" : "CORE_9_PUBLIC_SHOP",
+              "connectionPolicy" : {
+                "heartbeatSeconds" : 5,
+                "reconnectWaitSeconds" : 10,
+                "initialGraceSeconds" : 45,
+                "timeoutSeconds" : 15
+              },
+              "movementRulesVersion" : 2,
+              "questSubmissionVersion" : 1,
+              "partnerRecruitmentVersion" : 1,
+              "serverDiceVersion" : 1,
+              "phase" : "MIDDLE",
+              "phaseCursor" : 0,
+              "personalTurnNo" : 1,
+              "isExtraTurn" : false,
+              "pausedReason" : null,
+              "currentPlayerId" : 3,
+              "personalTurns" : [ {
+                "personalTurnNo" : 1,
+                "playerId" : 3
+              }, {
+                "personalTurnNo" : 0,
+                "playerId" : 4
+              } ],
+              "publicShop" : {
+                "cellId" : null,
+                "cellName" : "公共商店",
+                "refreshSocialCost" : 2,
+                "shelfSize" : 3,
+                "items" : [ {
+                  "shelfSlotId" : 4,
+                  "itemId" : 1025,
+                  "itemName" : "眼镜",
+                  "itemType" : "EQUIPMENT",
+                  "itemCategory" : "服装",
+                  "buyPrice" : 3,
+                  "sellPrice" : 2,
+                  "description" : "装备后团队魅力+1，如果你的团队魅力≥5，则所有判定难度-1",
+                  "itemTag" : null,
+                  "itemTypeText" : "装备"
+                }, {
+                  "shelfSlotId" : 5,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 6,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                } ],
+                "reservedItems" : [ ],
+                "cellNameText" : "公共商店",
+                "freeRefreshes" : 0,
+                "inventoryGameId" : 2,
+                "inventoryScope" : "GAME",
+                "stateVersion" : 4
+              },
+              "shops" : [ {
+                "cellId" : null,
+                "cellName" : "公共商店",
+                "refreshSocialCost" : 2,
+                "shelfSize" : 3,
+                "items" : [ {
+                  "shelfSlotId" : 4,
+                  "itemId" : 1025,
+                  "itemName" : "眼镜",
+                  "itemType" : "EQUIPMENT",
+                  "itemCategory" : "服装",
+                  "buyPrice" : 3,
+                  "sellPrice" : 2,
+                  "description" : "装备后团队魅力+1，如果你的团队魅力≥5，则所有判定难度-1",
+                  "itemTag" : null,
+                  "itemTypeText" : "装备"
+                }, {
+                  "shelfSlotId" : 5,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 6,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                } ],
+                "reservedItems" : [ ],
+                "cellNameText" : "公共商店",
+                "freeRefreshes" : 0,
+                "inventoryGameId" : 2,
+                "inventoryScope" : "GAME",
+                "stateVersion" : 4
+              } ],
+              "shopAccessPoints" : [ {
+                "cellId" : 100009,
+                "cellNameText" : "集市",
+                "cellName" : "集市"
+              }, {
+                "cellId" : 100062,
+                "cellNameText" : "水晶集市",
+                "cellName" : "水晶集市"
+              }, {
+                "cellId" : 100091,
+                "cellNameText" : "商业街",
+                "cellName" : "商业街"
+              }, {
+                "cellId" : 100127,
+                "cellNameText" : "彩虹瀑布镇",
+                "cellName" : "彩虹瀑布镇"
+              } ],
+              "pendingReward" : null,
+              "availableActions" : [ {
+                "actionType" : "ABANDON_QUEST",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "放弃任务",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "ACCEPT_QUEST",
+                "available" : false,
+                "reason" : "请先到任务板",
+                "actionTypeText" : "接取任务",
+                "reasonText" : "请先到任务板"
+              }, {
+                "actionType" : "DISCARD_ITEM",
+                "available" : false,
+                "reason" : "没有可操作的道具",
+                "actionTypeText" : "弃置道具",
+                "reasonText" : "没有可操作的道具"
+              }, {
+                "actionType" : "DISMISS_PARTNER",
+                "available" : false,
+                "reason" : "没有可遣散的伙伴",
+                "actionTypeText" : "遣散伙伴",
+                "reasonText" : "没有可遣散的伙伴"
+              }, {
+                "actionType" : "DRAW_PARTNER_OFFER",
+                "available" : false,
+                "reason" : "请先到招募点",
+                "actionTypeText" : "翻开伙伴候选",
+                "reasonText" : "请先到招募点"
+              }, {
+                "actionType" : "END_TURN",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "结束回合",
+                "reasonText" : null
+              }, {
+                "actionType" : "EQUIP_ITEM",
+                "available" : false,
+                "reason" : "没有可操作的道具",
+                "actionTypeText" : "装备道具",
+                "reasonText" : "没有可操作的道具"
+              }, {
+                "actionType" : "MOVE_ONE_STEP",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "移动",
+                "reasonText" : null
+              }, {
+                "actionType" : "PAY_QUEST_RESOURCE",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "支付任务资源",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "PLAY_ITEM",
+                "available" : false,
+                "reason" : "没有可操作的道具",
+                "actionTypeText" : "打出道具",
+                "reasonText" : "没有可操作的道具"
+              }, {
+                "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "满社交任务判定",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "QUEST_SOCIAL_CHECK",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "任务判定",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "RECRUIT_PARTNER",
+                "available" : false,
+                "reason" : "没有待领候选",
+                "actionTypeText" : "招募伙伴",
+                "reasonText" : "没有待领候选"
+              }, {
+                "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+                "available" : false,
+                "reason" : "没有待领候选",
+                "actionTypeText" : "从候选中招募伙伴",
+                "reasonText" : "没有待领候选"
+              }, {
+                "actionType" : "REFRESH_QUEST_OFFERS",
+                "available" : false,
+                "reason" : "请先到任务板",
+                "actionTypeText" : "刷新公共任务",
+                "reasonText" : "请先到任务板"
+              }, {
+                "actionType" : "RESOLVE_TURN_START_EFFECT",
+                "available" : false,
+                "reason" : "没有待领候选",
+                "actionTypeText" : "处理回合开始效果",
+                "reasonText" : "没有待领候选"
+              }, {
+                "actionType" : "RESOURCE_EXCHANGE",
+                "available" : false,
+                "reason" : "请先到交换处",
+                "actionTypeText" : "资源交换",
+                "reasonText" : "请先到交换处"
+              }, {
+                "actionType" : "SHOP_BUY_ITEM",
+                "available" : false,
+                "reason" : "请先到商店",
+                "actionTypeText" : "购买商店道具",
+                "reasonText" : "请先到商店"
+              }, {
+                "actionType" : "SHOP_REFRESH",
+                "available" : false,
+                "reason" : "请先到商店",
+                "actionTypeText" : "刷新商店",
+                "reasonText" : "请先到商店"
+              }, {
+                "actionType" : "SHOP_SELL_ITEM",
+                "available" : false,
+                "reason" : "请先到商店",
+                "actionTypeText" : "出售道具",
+                "reasonText" : "请先到商店"
+              }, {
+                "actionType" : "STAFF_GAP_MOVE",
+                "available" : false,
+                "reason" : "本回合未选择仍装备的法杖魔法行动点",
+                "actionTypeText" : "STAFF_GAP_MOVE",
+                "reasonText" : "本回合未选择仍装备的法杖魔法行动点"
+              }, {
+                "actionType" : "SUBMIT_QUEST",
+                "available" : false,
+                "reason" : "没有当前可提交的已达成任务",
+                "actionTypeText" : "提交任务结算",
+                "reasonText" : "没有当前可提交的已达成任务"
+              }, {
+                "actionType" : "SUBMIT_QUEST_ITEM",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "提交任务道具",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "UNEQUIP_ITEM",
+                "available" : false,
+                "reason" : "没有可操作的道具",
+                "actionTypeText" : "收回装备",
+                "reasonText" : "没有可操作的道具"
+              }, {
+                "actionType" : "USE_CHARACTER_SKILL",
+                "available" : false,
+                "reason" : "需要本人有效的服务端已出点待确认投掷",
+                "actionTypeText" : "使用角色技能",
+                "reasonText" : "需要本人有效的服务端已出点待确认投掷"
+              }, {
+                "actionType" : "USE_ITEM",
+                "available" : false,
+                "reason" : "没有可操作的道具",
+                "actionTypeText" : "使用道具",
+                "reasonText" : "没有可操作的道具"
+              }, {
+                "actionType" : "USE_RAILWAY",
+                "available" : false,
+                "reason" : "当前位置没有合法铁路目标",
+                "actionTypeText" : "使用铁路",
+                "reasonText" : "当前位置没有合法铁路目标"
+              }, {
+                "actionType" : "WORK",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "打工",
+                "reasonText" : null
+              } ],
+              "characterSkillsVersion" : 1,
+              "characterSkills" : [ {
+                "skillEffectId" : "CHARACTER_CHANCE_DICE_CHECK_RESULT_PLUS_3",
+                "skillName" : "特权",
+                "sourceType" : "CHARACTER",
+                "sourceId" : 101,
+                "activationType" : "ACTIVE",
+                "actionType" : "USE_CHARACTER_SKILL",
+                "canExecute" : false,
+                "unavailableReasonCode" : "SERVER_ROLLED_CHECK_REQUIRED",
+                "unavailableReason" : "需要本人有效的服务端已出点待确认投掷",
+                "maxUses" : 2,
+                "used" : 1,
+                "remainingUses" : 1,
+                "targets" : [ ],
+                "categories" : [ ]
+              } ],
+              "itemState" : {
+                "freeShopRefreshes" : 0,
+                "loadCapacity" : 2,
+                "partnerSlotsUsed" : 0,
+                "staffGapEnabled" : false,
+                "trailers" : [ ]
+              },
+              "staffGapTargets" : [ ],
+              "pendingCheck" : null,
+              "finalResult" : null,
+              "publicOperationVersion" : 2,
+              "publicOperationTransport" : "POLLING",
+              "publicOperation" : {
+                "gameId" : 2,
+                "operationSeq" : 3,
+                "cursor" : "2:3"
+              }
+            },
+            "gameStatusText" : "游戏中"
+          },
+          "playerFacingMessage" : "森林方向骰已结算，已移动到实际落点。",
+          "idempotentReplay" : false,
+          "deckDraws" : [ ],
+          "logs" : [ "森林方向骰已结算，已移动到实际落点。" ],
+          "movement" : {
+            "actualTargetCellCode" : "A13",
+            "actualTargetCellId" : 100013,
+            "actualTargetCellName" : "方糖屋",
+            "coinsAfter" : 3,
+            "costCoins" : 0,
+            "costSpeed" : 1,
+            "fromCellCode" : "B1",
+            "fromCellId" : 100020,
+            "fromCellName" : "无尽之森",
+            "movementOutcome" : "MOVED",
+            "remainingSpeed" : 1,
+            "requestedTargetCellCode" : "A8",
+            "requestedTargetCellId" : 100008,
+            "requestedTargetCellName" : "a区普通格"
+          },
+          "pendingRewardsCreated" : [ ]
+        },
+        "errorCode" : null,
+        "msg" : "success"
+      },
+      "viewerPlayerId" : 3
+    }
+  },
+  "status" : "COMPLETE"
+}

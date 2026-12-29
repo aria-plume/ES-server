@@ -25,6 +25,7 @@ public final class ChineseTextMapper {
             Map.entry(GameConstants.ACTION_TYPE_DRAW_PARTNER_OFFER, "翻开伙伴候选"),
             Map.entry(GameConstants.ACTION_TYPE_RECRUIT_PARTNER_FROM_OFFER, "从候选中招募伙伴"),
             Map.entry(GameConstants.ACTION_TYPE_RECRUIT_PARTNER, "招募伙伴"),
+            Map.entry("DISMISS_PARTNER", "遣散伙伴"),
             Map.entry(GameConstants.ACTION_TYPE_USE_PARTNER_SKILL, "使用伙伴技能"),
             Map.entry(GameConstants.ACTION_TYPE_USE_CHARACTER_SKILL, "使用角色技能"),
             Map.entry(GameConstants.ACTION_TYPE_ACCEPT_QUEST, "接取任务"),
@@ -37,6 +38,7 @@ public final class ChineseTextMapper {
             Map.entry(GameConstants.ACTION_TYPE_QUEST_DUEL, "任务决斗"),
             Map.entry(GameConstants.ACTION_TYPE_QUEST_RELEASE_BOSS, "释放Boss"),
             Map.entry(GameConstants.ACTION_TYPE_ABANDON_QUEST, "放弃任务"),
+            Map.entry("SUBMIT_QUEST", "提交任务结算"),
             Map.entry(GameConstants.ACTION_TYPE_QUEST_COMPLETED, "完成任务"),
             Map.entry(GameConstants.ACTION_TYPE_RESOURCE_EXCHANGE, "资源交换"),
             Map.entry(GameConstants.ACTION_TYPE_INVESTIGATE, "调查"),
@@ -69,9 +71,11 @@ public final class ChineseTextMapper {
             Map.entry(GameConstants.RESULT_TYPE_DRAW_PARTNER_OFFER, "伙伴候选已翻开"),
             Map.entry(GameConstants.RESULT_TYPE_RECRUIT_PARTNER_FROM_OFFER, "伙伴招募成功"),
             Map.entry(GameConstants.RESULT_TYPE_RECRUIT_PARTNER, "伙伴招募成功"),
+            Map.entry("DISMISS_PARTNER", "伙伴已遣散"),
             Map.entry(GameConstants.RESULT_TYPE_USE_PARTNER_SKILL, "伙伴技能已生效"),
             Map.entry(GameConstants.RESULT_TYPE_USE_CHARACTER_SKILL, "角色技能已生效"),
             Map.entry(GameConstants.RESULT_TYPE_ACCEPT_QUEST, "任务已接取"),
+            Map.entry("SUBMIT_QUEST", "任务已提交结算"),
             Map.entry(GameConstants.RESULT_TYPE_REFRESH_QUEST_OFFERS, "公共任务已刷新"),
             Map.entry(GameConstants.RESULT_TYPE_SUBMIT_QUEST_ITEM, "任务道具已提交"),
             Map.entry(GameConstants.RESULT_TYPE_PAY_QUEST_RESOURCE, "任务资源已支付"),
@@ -109,6 +113,7 @@ public final class ChineseTextMapper {
             Map.entry("CLOSED", "已关闭"),
             Map.entry("COMPLETED", "已完成"),
             Map.entry("READY_TO_SETTLE", "目标已达成，等待回合结束结算"),
+            Map.entry("READY_TO_SUBMIT", "目标已达成，等待主动提交"),
             Map.entry("FAILED", "失败"),
             Map.entry("IMPLEMENTED", "已实现"),
             Map.entry("TODO", "待实现"),
@@ -208,12 +213,16 @@ public final class ChineseTextMapper {
     private static final Map<String, String> EDGE_TYPE_TEXTS = Map.ofEntries(
             Map.entry("NORMAL", "普通道路"),
             Map.entry("RAILWAY", "铁路"),
+            Map.entry("STATION_ROUTE", "铁路"),
+            Map.entry("EVERFREE", "无尽之森道路"),
             Map.entry("GAP", "板块缝隙"),
             Map.entry("BLOCKED", "不可通行道路")
     );
 
     private static final Map<String, String> REQUIRED_ABILITY_TEXTS = Map.ofEntries(
             Map.entry("EVERFREE_IMMUNITY", "无尽之森通行能力"),
+            Map.entry("EVERFREE", "无尽之森通行能力"),
+            Map.entry("GAP_JUMP", "跨越缝隙能力"),
             Map.entry("FLY", "飞行能力"),
             Map.entry("RAILWAY", "铁路通行能力")
     );
@@ -311,6 +320,21 @@ public final class ChineseTextMapper {
 
     public static String statusText(String code) {
         return mapCode(STATUS_TEXTS, code);
+    }
+
+    public static String questSubmissionReasonText(String code) {
+        return switch (code) {
+            case "TARGETS_NOT_ACHIEVED" -> "任务目标尚未全部达成";
+            case "QUEST_FINALIZED" -> "任务已经结束";
+            case "GAME_NOT_RUNNING" -> "对局已经结束";
+            case "NOT_OWN_TURN" -> "尚未轮到你";
+            case "GAME_PAUSED" -> "对局暂停，等待重连";
+            case "NOT_MIDDLE_PHASE" -> "请在回合可行动阶段提交";
+            case "PERSONAL_TURN_NOT_REACHED" -> "尚未达到最早可提交的个人回合";
+            case "CHECK_ROLL_PENDING" -> "请先完成待掷骰判定";
+            case "PENDING_REWARD_BLOCKED" -> "请先处理奖励队首";
+            default -> "当前不能提交任务，请刷新状态";
+        };
     }
 
     public static String attributeText(String code) {

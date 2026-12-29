@@ -75,7 +75,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(ErrorCode.PASSWORD_ERROR);
         }
 
-        String accessToken = tokenProvider.generateAccessToken(appUser.getId());
+        var access = tokenProvider.issueAccessToken(appUser.getId());
         String refreshToken = tokenProvider.generateRefreshToken(appUser.getId());
 
         UserInfoVO userInfo = new UserInfoVO(
@@ -86,10 +86,11 @@ public class AuthServiceImpl implements AuthService {
         );
 
         return new LoginResponse(
-                accessToken,
+                access.accessToken(),
                 refreshToken,
-                tokenProvider.getAccessTokenExpiresInSeconds(),
-                userInfo
+                access.expiresIn(),
+                userInfo,
+                1
         );
     }
 

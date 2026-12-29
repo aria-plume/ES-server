@@ -27,18 +27,8 @@ class EngineQuest052HttpTest {
             return new EngineDecks(store,facts) {
                 @Override public void initialize(long game) {
                     super.initialize(game);
-                    store.jdbc().update("UPDATE game_quest_deck SET status='DECK' WHERE game_id=? AND status='OFFER'",game);
-                    store.jdbc().update("DELETE FROM player_quest_offer WHERE game_id=?",game);
-                    long quest=n(store.one("SELECT source_id FROM game_copy_quest WHERE game_id=? AND logical_code='OFFICIAL_QUEST_052'",game),"source_id");
-                    store.jdbc().update("UPDATE game_quest_deck SET deck_position=-1 WHERE game_id=? AND quest_id=?",game,quest);replenishQuests(game);
-                    store.jdbc().update("DELETE FROM shop_shelf WHERE game_id=?",game);
-                    store.jdbc().update("UPDATE game_item_card SET card_status='DECK',shop_shelf_id=NULL WHERE game_id=? AND card_status='SHELF'",game);
-                    int slot=0;
-                    for(long item:List.of(1013L,1013L,1003L)) {
-                        long card=n(store.one("SELECT id FROM game_item_card WHERE game_id=? AND item_id=? AND card_status='DECK' ORDER BY id LIMIT 1",game,item),"id");
-                        long shelf=store.insert("INSERT INTO shop_shelf(game_id,cell_id,slot_no,item_id,item_card_id) VALUES(?,90000102,?,?,?)",game,++slot,item,card);
-                        store.changed("UPDATE game_item_card SET card_status='SHELF',shop_shelf_id=? WHERE game_id=? AND id=? AND card_status='DECK'",shelf,game,card);
-                    }
+                    EngineTestDatabase.orderQuestCodes(store,this,game,List.of("OFFICIAL_QUEST_052"));
+                    EngineTestDatabase.shopFixture(store,game,List.of(1013L,1013L,1003L));
                 }
             };
         }
@@ -66,7 +56,7 @@ class EngineQuest052HttpTest {
             assertEquals(EngineAdmission.BATCH,s(map(view.get("engineState")),"batchId"));
             ownTurn();var offers=list(map(call("GET","/api/v1/games/"+game+"/quest-offers?playerId="+hero,a,null)).get("offers"));
             var q=offers.stream().filter(o->"OFFICIAL_QUEST_052".equals(s(o,"questCode"))).findFirst().orElseThrow();long quest=n(q,"questId");
-            action("ACCEPT_QUEST",Map.of("questId",quest));assertEquals(0,n(own(),"coins"));
+            action("ACCEPT_QUEST",Map.of("questId",quest));assertEquals(3,n(own(),"coins"));
             // 从零金币出发，按普通道路移动到天气工厂，用现有自动打工判定赚够六金币。
             move(90000104);
             for(int bounded=0;n(own(),"coins")<6 && bounded<80;bounded++) {
@@ -90,7 +80,7 @@ class EngineQuest052HttpTest {
                 }
                 if(spends.size()==3)evidence.put("completedAction",response);
             }
-            assertEquals(3,n(own(),"prestige"));assertEquals(3,inventory().size());
+            assertEquals(0,n(own(),"prestige"));evidence.put("readyToSubmit",query());evidence.put("submitted",action("SUBMIT_QUEST",Map.of("playerQuestId",n(list(query().get("quests")).get(0),"playerQuestId"))));assertEquals(3,n(own(),"prestige"));assertEquals(3,inventory().size());
             var pending=map(map(view().get("engineState")).get("pendingReward"));assertNotNull(pending);assertFalse((Boolean)pending.get("canExecute"));assertTrue((Boolean)pending.get("canAbandon"));
             evidence.put("fullBagPending",pending);long reward=n(pending,"rewardId"),version=n(view(),"stateVersion");
             context.close();launch();var restored=map(map(view().get("engineState")).get("pendingReward"));assertEquals(reward,n(restored,"rewardId"));assertEquals(version,n(view(),"stateVersion"));

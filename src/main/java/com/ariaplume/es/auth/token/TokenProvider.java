@@ -10,7 +10,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Base64;
 
 @Component
@@ -23,13 +23,47 @@ public class TokenProvider {
 
     private final SecureRandom secureRandom = new SecureRandom();
     private final String tokenSecret;
+    private final Clock clock;
+    private static final String GAME_RENEWAL_MARKER="~GAME_RENEWAL_V1";
 
-    public TokenProvider(@Value("${app.security.token-secret}") String tokenSecret) {
+    public record AccessGrant(String accessToken,long expiresIn) {
+        @Override public String toString(){return "AccessGrant[accessToken=<redacted>,expiresIn="+expiresIn+"]";}
+    }
+    private record VerifiedToken(Long userId,long expiresAt,String nonce) { }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public TokenProvider(@Value("${app.security.token-secret}") String tokenSecret,
+                         @org.springframework.beans.factory.annotation.Qualifier("authClock") Clock clock) {
         this.tokenSecret = tokenSecret;
+        this.clock=clock;
     }
 
+    public TokenProvider(String tokenSecret){this(tokenSecret,Clock.systemUTC());}
+
     public String generateAccessToken(Long userId) {
-        return generateToken("access", userId, ACCESS_TOKEN_EXPIRES_IN_SECONDS);
+        return issueAccessToken(userId).accessToken();
+    }
+
+    public AccessGrant issueAccessToken(Long userId){
+        long now=clock.instant().getEpochSecond();
+        return access(userId,now);
+    }
+
+    public AccessGrant renewAccessToken(String token,java.util.function.LongConsumer authorize){
+        var claims=parseToken(token,"access");
+        authorize.accept(claims.userId());
+        long now=clock.instant().getEpochSecond(),oldExpiry=claims.expiresAt();
+        if(oldExpiry<=now)throw new BusinessException(ErrorCode.AUTH_TOKEN_EXPIRED);
+        if(!claims.nonce().endsWith(GAME_RENEWAL_MARKER))throw new BusinessException(ErrorCode.AUTH_SESSION_NOT_RENEWABLE);
+        if(oldExpiry-now>900)throw new BusinessException(ErrorCode.AUTH_RENEWAL_TOO_EARLY);
+        return access(claims.userId(),now);
+    }
+
+    private AccessGrant access(long user,long now){
+        // 能力标记受原签名保护；每次仍是短令牌，能否续期另查实时在局与租约资格。
+        String plain="access:"+user+":"+(now+ACCESS_TOKEN_EXPIRES_IN_SECONDS)+":"+randomText()+GAME_RENEWAL_MARKER;
+        String payload=base64UrlEncode(plain.getBytes(StandardCharsets.UTF_8));
+        return new AccessGrant(TOKEN_PREFIX+"."+payload+"."+sign(payload),ACCESS_TOKEN_EXPIRES_IN_SECONDS);
     }
 
     public String generateRefreshToken(Long userId) {
@@ -41,11 +75,11 @@ public class TokenProvider {
     }
 
     public Long parseAccessToken(String token) {
-        return parseToken(token, "access");
+        return parseToken(token, "access").userId();
     }
 
     private String generateToken(String tokenType, Long userId, long expiresInSeconds) {
-        long expiresAt = Instant.now().getEpochSecond() + expiresInSeconds;
+        long expiresAt = clock.instant().getEpochSecond() + expiresInSeconds;
         String random = randomText();
 
         String payloadPlainText = tokenType + ":" + userId + ":" + expiresAt + ":" + random;
@@ -55,7 +89,7 @@ public class TokenProvider {
         return TOKEN_PREFIX + "." + payload + "." + signature;
     }
 
-    private Long parseToken(String token, String expectedTokenType) {
+    private VerifiedToken parseToken(String token, String expectedTokenType) {
         try {
             if (token == null || token.isBlank()) {
                 throw new BusinessException(ErrorCode.AUTH_REQUIRED);
@@ -99,11 +133,11 @@ public class TokenProvider {
                 throw new BusinessException(ErrorCode.AUTH_TOKEN_EXPIRED);
             }
 
-            if (Instant.now().getEpochSecond() > expiresAt) {
+            if (clock.instant().getEpochSecond() > expiresAt) {
                 throw new BusinessException(ErrorCode.AUTH_TOKEN_EXPIRED);
             }
 
-            return userId;
+            return new VerifiedToken(userId,expiresAt,payloadParts[3]);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

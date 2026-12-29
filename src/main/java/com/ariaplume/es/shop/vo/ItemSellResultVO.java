@@ -14,6 +14,10 @@ public class ItemSellResultVO {
     private Integer sellPrice;
     private Integer coinsAfter;
     private Integer prestigeAfter;
+    private Integer prestigeGranted;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public Integer getPrestigeGranted(){return prestigeGranted;}
+    public void setPrestigeGranted(Integer value){prestigeGranted=value;}
 
     public ItemSellResultVO(Long playerItemId,
                             Long itemId,

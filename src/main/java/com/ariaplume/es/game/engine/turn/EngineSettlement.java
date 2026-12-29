@@ -4,7 +4,6 @@ import com.ariaplume.es.game.engine.*;
 import com.ariaplume.es.game.engine.resource.ResourceKind;
 import com.ariaplume.es.game.entity.GamePlayer;
 import com.ariaplume.es.game.mapper.GameSessionMapper;
-import com.ariaplume.es.game.settlement.GameSettlementService;
 import com.ariaplume.es.room.lifecycle.RoomGameLifecycleService;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
@@ -14,7 +13,10 @@ import static com.ariaplume.es.game.engine.EngineStore.*;
 
 @Service
 @Primary
-public class EngineSettlement implements GameSettlementService {
+public class EngineSettlement  {
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy private com.ariaplume.es.game.engine.skill.SkillDispatcher characters;
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy private com.ariaplume.es.game.engine.theft.EngineTheft theft;
+    @org.springframework.beans.factory.annotation.Autowired private com.ariaplume.es.game.publicoperation.GamePublicOperations publicOperations;
     private final EngineStore store;private final EngineFacts facts;private final GameSessionMapper sessions;
     private final RoomGameLifecycleService rooms;
     private final org.springframework.beans.factory.ObjectProvider<com.ariaplume.es.quest.event.QuestRewardItemEventService> events;
@@ -22,9 +24,7 @@ public class EngineSettlement implements GameSettlementService {
                              org.springframework.beans.factory.ObjectProvider<com.ariaplume.es.quest.event.QuestRewardItemEventService> events){
         this.store=store;this.facts=facts;this.sessions=sessions;this.rooms=rooms;this.events=events;
     }
-    @Override public String finishGameIfPrestigeReached(Long gameId,GamePlayer player,Integer prestige,Long version){
-        store.state(gameId);return null; // 资源事件发布不能提前触发普通胜利，结束阶段才统一比较。
-    }
+
     public boolean scanAtEnd(long gameId) {
         var state=store.state(gameId);
         if(!"END".equals(s(state,"phase")))throw new IllegalStateException("普通胜利只能在结束阶段比较");
@@ -33,7 +33,7 @@ public class EngineSettlement implements GameSettlementService {
         finish(gameId,"PRESTIGE",ranking.stream().filter(p->n(p,"comparisonScore")==highest).map(p->n(p,"userId")).toList(),ranking);
         return true;
     }
-    @Override @Transactional public String finishGameImmediately(Long gameId,GamePlayer player,Long version,String reason) {
+    @Transactional public String finishGameImmediately(Long gameId,GamePlayer player,Long version,String reason) {
         sessions.selectByIdForUpdate(gameId);store.state(gameId);
         if(!"RUNNING".equals(s(store.one("SELECT * FROM game_session WHERE id=?",gameId),"status")))return null;
         finish(gameId,"SPECIAL",List.of(player.getUserId()),ranking(gameId));return reason;
@@ -42,7 +42,7 @@ public class EngineSettlement implements GameSettlementService {
         var rows=new ArrayList<Map<String,Object>>();
         for(var p:store.rows("SELECT * FROM game_player WHERE game_id=? ORDER BY turn_order,id",gameId)) {
             var character=store.admitted(gameId,ResourceKind.CHARACTER,n(p,"initial_character_id"));
-            long raw=n(p,"prestige");long score=raw-("CHARACTER_DAN_QING_WIN_TARGET_22_PRESTIGE".equals(s(character,"skill_effect_id"))?2:0);
+            long raw=n(p,"prestige");long score=characters.comparisonScore(gameId,n(p,"id"),raw);
             var row=new LinkedHashMap<String,Object>();row.put("playerId",n(p,"id"));row.put("userId",n(p,"user_id"));
             row.put("rawPrestige",raw);row.put("comparisonScore",score);row.put("turnOrder",n(p,"turn_order"));rows.add(row);
         }
@@ -60,9 +60,12 @@ public class EngineSettlement implements GameSettlementService {
             store.changed("UPDATE game_session SET state_version=state_version+1 WHERE id=?",gameId);
             store.changed("INSERT INTO game_final_result(game_id,result_kind,winner_user_ids,ranking_json,settlement_key) VALUES(?,'ABORTED','[]',?,?)",gameId,json(ranking(gameId)),"FINISH:"+gameId);
             facts.event(gameId,n(store.state(gameId),"current_player_id"),"GAME_ABORTED","GAME",gameId,"GAME",gameId,"ABORTED","GAME_STATUS",null,Map.of("reason","OWNER_FINISHED"));
+            theft.ended(gameId);
             // 仍走唯一结构化事件入口；已结束对局不会继续推进任务或奖励。
             events.getObject().flush(scope);
             rooms.resetRoomAfterGame(gameId);
+            var operator=store.optional("SELECT id FROM game_player WHERE game_id=? AND user_id=?",gameId,actorUserId);
+            publicOperations.ended(gameId,operator==null?null:n(operator,"id"),"PLAYER");
         }
     }
     private void finish(long gameId,String kind,List<Long> winners,List<Map<String,Object>> ranking) {
@@ -70,8 +73,11 @@ public class EngineSettlement implements GameSettlementService {
         for(var row:ranking)row.put("winner",winners.contains(n(row,"userId")));
         store.changed("INSERT INTO game_final_result(game_id,result_kind,winner_user_ids,ranking_json,settlement_key) VALUES(?,?,?,?,?)",
                 gameId,kind,json(winners),json(ranking),"FINISH:"+gameId);
+        for(var row:ranking)if(n(row,"rawPrestige")!=n(row,"comparisonScore"))publicOperations.character(gameId,n(row,"playerId"),"FINAL_COMPARISON",Map.of("rawPrestige",n(row,"rawPrestige"),"comparisonScore",n(row,"comparisonScore"),"amount",n(row,"comparisonScore")-n(row,"rawPrestige")));
         long actor=n(store.state(gameId),"current_player_id");
         facts.event(gameId,actor,"GAME_FINISHED","GAME",gameId,"GAME",gameId,"SUCCESS","GAME_STATUS",null,Map.of("resultKind",kind,"winnerUserIds",winners));
+        theft.ended(gameId);
         rooms.resetRoomAfterGame(gameId);
+        publicOperations.ended(gameId,null,"SYSTEM");
     }
 }

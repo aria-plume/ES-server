@@ -1,0 +1,81 @@
+{
+  "kind": "SAMPLING_PROVENANCE_NOT_HTTP_RESPONSE",
+  "date": "2026-12-11",
+  "runId": "ddc5c875-b5a6-4df8-9231-3b3aec5ef46b",
+  "status": "LOCAL_ONLY_NOT_DEPLOYED_GODOT_NOT_ADAPTED",
+  "application": {
+    "sourceRoot": "D:/ES/src",
+    "compiledWorkspace": "D:/ES/target/core9-initial-characters-20261211/work",
+    "compiledApplicationDirectory": "D:/ES/target/core9-initial-characters-20261211/work/target/classes",
+    "sourceFiles": 424,
+    "sourceFingerprintSha256": "67FD1EF531A7DC43F3511D93AF9ADB259F4840BC508F66519E6A37E619D10E21",
+    "compiledSnapshotSourceFingerprintSha256": "67FD1EF531A7DC43F3511D93AF9ADB259F4840BC508F66519E6A37E619D10E21",
+    "compiledApplicationDirectoryFiles": 373,
+    "compiledApplicationDirectoryFingerprintSha256": "C697E05E6E1D8D144415B54849B4A26473B6AC2C801FA6072AE2119E13F2FC2E",
+    "pomSha256": "CCDA7424EBB49C505D9A6E0444871FCC2B93F864C167E8BC49722FEE20830971",
+    "fingerprintMethod": "SHA-256 over UTF-8 lines sorted by full file path: root-relative path with leading slash and forward slashes, one space, uppercase per-file SHA-256; LF separator, no trailing LF",
+    "businessSourceRecompiledThisRun": false,
+    "packagedJarThisRun": false
+  },
+  "sampler": {
+    "source": "D:/ES/target/verification-six-character-http-20261211/src/com/ariaplume/es/game/engine/SixCharacterHttpCapture.java",
+    "sourceSha256": "6F303287E97E800435784F0F64F8B9A9F40815BCDCC2D4CA86E69E787FEF772B",
+    "config": "D:/ES/target/verification-six-character-http-20261211/sampler.properties",
+    "log": "D:/ES/target/verification-six-character-http-20261211/capture-run.log",
+    "preStartInvocationFailureLog": "D:/ES/target/verification-six-character-http-20261211/capture-first.log",
+    "compiler": "D:/developTools/jdk/jdk17/bin/javac.exe",
+    "compileScope": "Only the target-local HTTP capture helper; reused current application classes and existing isolated fixture utilities",
+    "rawFormat": "Actual HTTP response JSON parsed and pretty-printed without business-field pruning or addition; no authentication headers or login responses recorded"
+  },
+  "isolation": {
+    "listen": "http://127.0.0.1:41367",
+    "jdbcUrl": "jdbc:h2:mem:six_http_ddc5c875b5a64df892313b3aec5ef46b;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000",
+    "productionConfigLoaded": false,
+    "productionAccess": false,
+    "mysqlSampling": false,
+    "serviceStopped": true,
+    "listenersAfter": 0,
+    "fixturesDocumentedPerFile": true,
+    "diceSource": "Unmodified EngineServerDice/SecureRandom; no forced random source or persisted dice edits"
+  },
+  "coverage": {
+    "scenarioCount": 5,
+    "completeHttpRecords": 38,
+    "httpRequestsIncludingSetupHeartbeat": 48,
+    "allSavedHttpStatus": 200,
+    "allSavedBusinessCode": 1,
+    "fullTestSuiteRun": false,
+    "historicalTestSuitesRerun": false,
+    "hongOrYeLingRecaptured": false,
+    "chanceOriginalRequestReplayResponseIdentical": true,
+    "chanceReplayAndQueriesDidNotAppendPublicOperations": true,
+    "requestedRepresentativeSampleGaps": [],
+    "notCovered": [
+      "Production or Godot integration",
+      "MySQL duplicate sampling",
+      "Restart and concurrency",
+      "All rejection and failure branches",
+      "All attribute, equipment and business combinations",
+      "Turbid category expiry recovery",
+      "Xun Yu and Egg full-game paths"
+    ]
+  },
+  "protection": {
+    "backendSourceAndPomFilesCompared": 425,
+    "clientScriptFilesCompared": 344,
+    "changedProtectedFiles": [],
+    "addedProtectedFiles": [],
+    "businessCodeChanged": false,
+    "godotCodeChanged": false,
+    "databaseMigration": false,
+    "deployment": false,
+    "automaticHandoff": false
+  },
+  "files": [
+    {"name": "chance-work.raw.json", "gameId": 1, "records": 13, "sha256": "FFDD867AD8AD7BB9CED66C69837FD377384B66A05E5542E39AFABB7B189E836E"},
+    {"name": "chance-forest.raw.json", "gameId": 2, "records": 6, "sha256": "B9FE15D4DDB23B467CE118DB5E628F468FA7B647E661146BEE0EFB3A8F7A4E1E"},
+    {"name": "orange.raw.json", "gameId": 3, "records": 3, "sha256": "87E2960736EB877D46C824B2A01422CF30DED6046BBD1DE6AA39CA49EEDE1171"},
+    {"name": "turbid.raw.json", "gameId": 4, "records": 4, "sha256": "973B9BC0E38022A1685EDF2B57848956AB671E4B4ECA0319158EA3167E8FB968"},
+    {"name": "brian.raw.json", "gameId": 5, "records": 12, "sha256": "995512BD061241CC245B0865822E6074C134EBB87096A020E53E3745E1938F26"}
+  ]
+}

@@ -15,11 +15,11 @@ public class CurrentUserProvider {
     }
 
     public Long getCurrentUserId(String authorizationHeader) {
-        String token = resolveBearerToken(authorizationHeader);
+        String token = requireAccessToken(authorizationHeader);
         return tokenProvider.parseAccessToken(token);
     }
 
-    private String resolveBearerToken(String authorizationHeader) {
+    public String requireAccessToken(String authorizationHeader) {
         if (authorizationHeader == null || authorizationHeader.isBlank()) {
             throw new BusinessException(ErrorCode.AUTH_REQUIRED);
         }

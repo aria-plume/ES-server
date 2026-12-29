@@ -5,8 +5,31 @@ import com.ariaplume.es.rule.check.entity.PendingGameCheck;
 import java.time.LocalDateTime;
 
 public class PendingCheckVO {
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private java.util.Map<String,Object> theft;
+    public java.util.Map<String,Object> getTheft(){return theft;}
+    public void setTheft(java.util.Map<String,Object> value){theft=value;}
 
     private Long checkId;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String diceProtocol;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String diceState;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private java.util.Map<String,Object> currentRoll;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Boolean canDraw;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String drawUnavailableReason;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Integer pendingFixedDice;
+    public String getDiceProtocol(){return diceProtocol;}
+    public String getDiceState(){return diceState;}
+    public java.util.Map<String,Object> getCurrentRoll(){return currentRoll;}
+    public Boolean getCanDraw(){return canDraw;}
+    public String getDrawUnavailableReason(){return drawUnavailableReason;}
+    public Integer getPendingFixedDice(){return pendingFixedDice;}
+    public void setDrawCapability(boolean can,String reason,Integer fixed){canDraw=can;drawUnavailableReason=reason;pendingFixedDice=fixed;}
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private String businessType;
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
@@ -54,6 +77,12 @@ public class PendingCheckVO {
 
     public PendingCheckVO(PendingGameCheck check) {
         this.checkId = check.getId();
+        if(check.getId()!=null)try{
+            boolean server=com.ariaplume.es.game.engine.check.EngineServerDice.enabled(check);
+            diceProtocol=server?com.ariaplume.es.game.engine.check.EngineServerDice.PROTOCOL:"CLIENT_DICE_V1";
+            diceState=server?com.ariaplume.es.game.engine.EngineStore.s(com.ariaplume.es.game.engine.check.EngineServerDice.state(check),"phase"):null;
+            var point=com.ariaplume.es.game.engine.check.EngineServerDice.current(check);currentRoll=point.isEmpty()?null:point;
+        }catch(tools.jackson.core.JacksonException | IllegalArgumentException invalid){diceState="DAMAGED";}
         this.businessType = check.getBusinessType();this.businessSourceId = check.getBusinessSourceId();
         try{this.preparation = check.getPreparationJson()==null?null:com.ariaplume.es.game.engine.EngineStore.object(check.getPreparationJson());}
         catch(tools.jackson.core.JacksonException | IllegalArgumentException invalid){this.preparation=java.util.Map.of();}
@@ -64,7 +93,7 @@ public class PendingCheckVO {
         this.status = check.getStatus();
         this.rollType = check.getRollType();
         this.attemptNo = check.getAttemptNo();
-        this.attributeType = check.getAttributeType();
+        this.attributeType = ("FOREST_MOVE".equals(check.getBusinessType()) || "TRIAL_ATTRIBUTE".equals(check.getBusinessType()))?null:check.getAttributeType();
         this.attributeValue = check.getAttributeValue();
         this.modifier = check.getModifier();
         this.difficulty = check.getDifficulty();
@@ -102,7 +131,7 @@ public class PendingCheckVO {
     public String getAttributeType() { return attributeType; }
     public Integer getAttributeValue() { return attributeValue; }
     public Integer getModifier() { return modifier; }
-    public Integer getDifficulty() { return difficulty; }
+    public Integer getDifficulty() { return theft!=null && theft.get("defenderPlayerId")!=null?null:difficulty; }
     public Integer getSocialCost() { return socialCost; }
     public Integer getRemainingSocial() { return remainingSocial; }
     public Long getStateVersion() { return stateVersion; }

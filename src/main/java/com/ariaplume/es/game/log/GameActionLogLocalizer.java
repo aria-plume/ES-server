@@ -108,9 +108,6 @@ public class GameActionLogLocalizer {
         if (GameConstants.ACTION_TYPE_END_TURN.equals(actionType)) {
             return "回合已结束";
         }
-        if (GameConstants.ACTION_TYPE_STEAL.equals(actionType)) {
-            return "偷窃已结算";
-        }
         if (GameConstants.ACTION_TYPE_GAME_FINISHED.equals(actionType)) {
             return "游戏已结束";
         }

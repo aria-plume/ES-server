@@ -2,7 +2,6 @@ package com.ariaplume.es.history.service;
 
 import com.ariaplume.es.game.entity.GamePlayer;
 import com.ariaplume.es.game.entity.GameSession;
-import com.ariaplume.es.quest.event.QuestOperationEvents;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -16,8 +15,7 @@ class GameOperationEventScopeTest {
             var child = GameOperationEventScope.open(1L, "child", "ACCEPT_QUEST", "PLAYER", 3L);
             assertThrows(IllegalStateException.class, () -> {
                 try (child) {
-                    QuestOperationEvents.lifecycle(game, player, 4L, 5L, "QUEST", "任务", 1L,
-                            "QUEST_ACCEPTED", "SUCCESS", "PLAYER_ACCEPT");
+                    GameOperationEventScope.recordEvent(game,player,draft("child"));
                     assertTrue(child.hasDeferredEvents());
                     throw new IllegalStateException("模拟后续写入失败");
                 }
@@ -38,14 +36,12 @@ class GameOperationEventScopeTest {
     void 道具奖励拒绝丢失原操作上下文且零变化不排队() {
         var game = new GameSession(); game.setId(1L);
         var player = new GamePlayer(); player.setId(2L);
-        var change = new com.ariaplume.es.item.service.result.ItemCardChange(
-                "ITEM_ACQUIRED", 3L, 4L, 5L, "道具", "DECK", "HAND", "QUEST_REWARD");
-        assertThrows(IllegalStateException.class, () -> GameOperationEventScope.recordItemRewards(
-                game, player, 6L, "QUEST", 1L, java.util.List.of(change)));
+        assertThrows(IllegalStateException.class, () -> GameOperationEventScope.recordEvent(game,player,draft("missing")));
         try (var scope = GameOperationEventScope.open(1L, "zero", "ACCEPT_QUEST", "PLAYER", 3L)) {
-            QuestOperationEvents.resource(game, player, 6L, 7L, "QUEST", "任务", 1L,
-                    "COINS", 5, 5, "QUEST_COMPLETION_REWARD");
+            new com.ariaplume.es.game.engine.EngineFacts(null,null,null,null)
+                    .resource(1L,2L,"COINS",0,"QUEST_REWARD",java.util.Map.of());
             assertFalse(scope.hasDeferredEvents());
         }
     }
+    private StructuredGameEventService.EventDraft draft(String operation){return new StructuredGameEventService.EventDraft(operation,"ACCEPT_QUEST","QUEST_ACCEPTED","PLAYER",1,"PLAYER_QUEST",4L,null,null,"QUEST",5L,"QUEST","SUCCESS","QUEST_STATUS",null,"{}",1L);}
 }

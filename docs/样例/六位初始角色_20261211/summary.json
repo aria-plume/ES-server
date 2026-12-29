@@ -1,0 +1,43 @@
+{
+  "runId" : "ddc5c875-b5a6-4df8-9231-3b3aec5ef46b",
+  "startedAt" : "2026-12-11T05:36:03.093952100Z",
+  "database" : "jdbc:h2:mem:six_http_ddc5c875b5a64df892313b3aec5ef46b;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000",
+  "listen" : "http://127.0.0.1:41367",
+  "productionConfigLoaded" : false,
+  "randomDice" : "真实EngineServerDice/SecureRandom，未注入固定随机源或修改点数",
+  "results" : {
+    "chance-work" : {
+      "status" : "COMPLETE",
+      "file" : "chance-work.raw.json",
+      "gameId" : 1,
+      "samples" : 13
+    },
+    "chance-forest" : {
+      "status" : "COMPLETE",
+      "file" : "chance-forest.raw.json",
+      "gameId" : 2,
+      "samples" : 6
+    },
+    "orange" : {
+      "status" : "COMPLETE",
+      "file" : "orange.raw.json",
+      "gameId" : 3,
+      "samples" : 3
+    },
+    "turbid" : {
+      "status" : "COMPLETE",
+      "file" : "turbid.raw.json",
+      "gameId" : 4,
+      "samples" : 4
+    },
+    "brian" : {
+      "status" : "COMPLETE",
+      "file" : "brian.raw.json",
+      "gameId" : 5,
+      "samples" : 12
+    }
+  },
+  "finishedAt" : "2026-12-11T05:36:08.122868700Z",
+  "httpRequestsIncludingSetupHeartbeat" : 48,
+  "serviceStopped" : true
+}

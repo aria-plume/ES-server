@@ -1,0 +1,265 @@
+{
+  "date": "2026-12-12",
+  "scope": "Formal backend three items only; local and not deployed",
+  "sourceRecords": 22,
+  "files": [
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\EngineAdmission.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "13B9EE5CEB7BB9D0FF5BFE848CC358F6876E9D2D6D9C4359C88C6E2A1DB82962",
+      "afterSHA256": "41A3EBA290EB2390C37E43473463AC524FDB379A4DBE9EF8C9810902E39B475B",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\EngineGameFacade.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "2411FFC73CC89F616156F3A3626BF959383BE3776321F728469BB98EC53F0459",
+      "afterSHA256": "C2AFA6A8048548340C9D5702E009347CDA31ED59358AC76882002C54D84E7068",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\EngineQueries.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "57369AEB54790DBB7342FCC5EB8FBB7A8EB700DF88B2C032DCD926C3E01162B8",
+      "afterSHA256": "BD203EF09BE6A0319A40BC2463C8FB5269C01E5D51421C535F43700CCB93D31E",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\reward\\EngineRewards.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "927780AC1C2D4078C65F34B4615655BB7EEC30C9230944798E3292521DF66FDE",
+      "afterSHA256": "7B9D9BD8AF2A56C46A3A04C6063092A5F1BF0525DC0ACD5D7BC35FBE949A937C",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\reward\\EngineItemChoices.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "3274FCB64DA68835E8885A728825021B18535B8850F0FFB935EEF547D1913B04",
+      "afterSHA256": "EFC002D6019B149860572DCA69B9B45BBBF224CEF78E5B7FCCB9F380FF6C23A9",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\resource\\EngineItemState.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "F8EA57C8B4171903D8A2490EE96134AF9F2E66261F3B3E3AA0CC3EEAF4805571",
+      "afterSHA256": "CB3026542A628A7E647C61CB172BDC4E8230975F8F50912B849B3945F89A1ACB",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\resource\\GameResourceCopies.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "8B3F6DCECD667B12DC2024A9ABE9A297359883D0A8571331787BFACE2AD710A1",
+      "afterSHA256": "6AA57D61C9EA252A223076F26AE5F9BCD09F2E54843FF9CBA36B07D7C658339F",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\action\\EngineItemActions.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "39A54CC98F2879DA6F9E9917C093D344161EBC0E7BC1156123849E4AB125F07F",
+      "afterSHA256": "7C363BB5928C3296D66D262EFD7F421C561226170B891F38D882F09F2A085278",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\action\\EnginePartnerActions.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "F24A578E02E614C5FAFAFA5DD6695F7F5A3B0B3EA7BA739B41FCC5D3C07DC150",
+      "afterSHA256": "A2687C5D28930498C97C320BAE58D36ABB707A06462E5DB6B036C1D77CDA169B",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\quest\\EngineQuests.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "24DC81AD14B746C3CA2C7ED5E3C5945432DE3D7E21E2631FE4656A6CE6633A53",
+      "afterSHA256": "CB914402F8A104824970068F6AF68E710AA9B11190643B87173B3E6A8AB05D75",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\turn\\EnginePhases.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "D55B5CCC60108DAACD447D632E4D04FAEAF243C9E0D5898222E8E6D103BD4FA5",
+      "afterSHA256": "FBC7B24CC225953B1023D6454AB85BE6B00483CE82A84887BF1470E0B8280F73",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\theft\\EngineTheft.java",
+      "kind": "modified-shared-after-release",
+      "beforeSHA256": "3EE671AF1B14CD075C87A83794028FF06BE3A61E5F30AB8C4C9EA6C13E510853",
+      "afterSHA256": "D01801AAF7ACCFD40296300AD39F977C679B0EA1AA79AFBDF01B503FFE7F422B",
+      "beforeEvidence": "released-shared-before.json"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\resource\\EngineEquipmentEligibility.java",
+      "kind": "added-this-batch",
+      "beforeSHA256": null,
+      "afterSHA256": "E378E07DAC2FF55C3ABD09A8D993601C11C0187E11A3803B39DB77DDE731138D"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\resource\\EngineEquipmentChanges.java",
+      "kind": "added-this-batch",
+      "beforeSHA256": null,
+      "afterSHA256": "BD9238626EACE2CA216ACC7536096756335E4579FBAC09A054C9200BF48AB6C6"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\resource\\EngineThreeItemRules.java",
+      "kind": "added-this-batch",
+      "beforeSHA256": null,
+      "afterSHA256": "5D0F5EEBB6E4940091743E435BBBB228DD9F45E5631F1330CF14401945F888C9"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\action\\EngineApplePie.java",
+      "kind": "added-this-batch",
+      "beforeSHA256": null,
+      "afterSHA256": "8A8811906AE34CC1DDF9048C56DD9C8579944D78C5283E0F4C1241FEC38B9404"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\java\\com\\ariaplume\\es\\game\\engine\\action\\EnginePaperPen.java",
+      "kind": "added-this-batch",
+      "beforeSHA256": null,
+      "afterSHA256": "40AC70DE58020163BB2736102946978CDD46340903C7035A52A35410131649F0"
+    },
+    {
+      "path": "D:\\ES\\src\\test\\java\\com\\ariaplume\\es\\game\\engine\\Core9ThreeItemIndependentTest.java",
+      "kind": "added-this-batch",
+      "beforeSHA256": null,
+      "afterSHA256": "B38E0FEF13BEB52BB50F25AFE3E79164F9CBD12B112AA6D4EC94E96455835AF9"
+    },
+    {
+      "path": "D:\\ES\\src\\test\\java\\com\\ariaplume\\es\\game\\engine\\Core9ThreeItemsIntegrationTest.java",
+      "kind": "added-this-batch",
+      "beforeSHA256": null,
+      "afterSHA256": "1C44B39AF1136DF59A0DA5010DE8202B38A068E2E259893CA4027C2DC3F0C500"
+    },
+    {
+      "path": "D:\\ES\\src\\test\\java\\com\\ariaplume\\es\\game\\engine\\Core9ThreeItemsHttpTest.java",
+      "kind": "added-this-batch",
+      "beforeSHA256": null,
+      "afterSHA256": "473575E737C2A141AD36E95751A4F6363C51FFA2411FF071759D17A1D2DB2916"
+    },
+    {
+      "path": "D:\\ES\\src\\main\\resources\\db\\core9_three_items_preflight.sql",
+      "kind": "added-this-batch",
+      "beforeSHA256": null,
+      "afterSHA256": "E26A93A2DBC235547A0C713534862141D2B7746F823D2517828CFAE4F1D1679A"
+    },
+    {
+      "path": "D:\\ES\\src\\test\\java\\com\\ariaplume\\es\\game\\engine\\Core9NextItemsIntegrationTest.java",
+      "kind": "modified-test-only-pool-count-and-name",
+      "beforeSHA256": "1FA4985DB1E72BB6D13AA2FA8F4BFF13884D921A8B6D314154673C41A804359F",
+      "afterSHA256": "EF97418AF3A44BC458B4BAFEBAB2593EBA146A4331049288F5F7105B97320CFB",
+      "beforeEvidence": "starting-files.json; delivery-docs-before snapshot for this test was after its one-line edit and is not used as before hash"
+    },
+    {
+      "path": "D:\\ES\\docs\\ES完整API文档.md",
+      "kind": "modified-document",
+      "beforeSHA256": "CF39C1A06B696314754165A5E50B900963705978B0592F3794FC819C801200AB",
+      "afterSHA256": "7699CBE04C1973D5EB9663189055EF0C5D27543BAF1299BBA9B79C5987DB7B59",
+      "beforeEvidence": "delivery-docs-before.json or delivery-index-before.json"
+    },
+    {
+      "path": "D:\\ES\\docs\\API接口清单.md",
+      "kind": "modified-document",
+      "beforeSHA256": "AAF846AB194AD07C6373A2E5824A0E7BEF7DF377B1000470D696DAD530278A34",
+      "afterSHA256": "1E49330524048D0467799054A31026DF671521F9E15799C03918D10B6B71745C",
+      "beforeEvidence": "delivery-docs-before.json or delivery-index-before.json"
+    },
+    {
+      "path": "D:\\ES\\docs\\CORE_9机器苹果派纸笔_实施状态.md",
+      "kind": "modified-document",
+      "beforeSHA256": "C627EA5DC60394A5E51E729B5FE1ABF83A2D2FC6418B069D41F5252F73301E25",
+      "afterSHA256": "B71BA682A02F4798DC5580DBDCE0EBEFF6DA86F7D9EE1371847A8B8B4C14A5E2",
+      "beforeEvidence": "delivery-docs-before.json or delivery-index-before.json"
+    },
+    {
+      "path": "C:\\Users\\Ariaplume\\OneDrive\\Desktop\\es文测\\docs\\接口交接\\ES完整API文档.md",
+      "kind": "modified-document",
+      "beforeSHA256": "C4274D7F1C654D1C2C4453037D945CB185C9A71DFC1C155743834E4E0CC35761",
+      "afterSHA256": "F74C4AD7DD1FCCFD2C3C6922C20D53B4197CC48AE5F61C956A5F56690D16CE44",
+      "beforeEvidence": "delivery-docs-before.json or delivery-index-before.json"
+    },
+    {
+      "path": "C:\\Users\\Ariaplume\\OneDrive\\Desktop\\es文测\\docs\\接口交接\\README.md",
+      "kind": "modified-document",
+      "beforeSHA256": "4C182FDFA53C63D4D6381BB0D0C27406D1C6638224F0A4227EE210092FF5474C",
+      "afterSHA256": "688B1FE0299B4B1DC7E4045A0313E2654172464360835D623A8E07AB13EEEB35",
+      "beforeEvidence": "delivery-docs-before.json or delivery-index-before.json"
+    },
+    {
+      "path": "C:\\Users\\Ariaplume\\OneDrive\\Desktop\\es文测\\docs\\接口交接\\CORE_9机器苹果派纸笔_实施状态.md",
+      "kind": "modified-document",
+      "beforeSHA256": "C627EA5DC60394A5E51E729B5FE1ABF83A2D2FC6418B069D41F5252F73301E25",
+      "afterSHA256": "B71BA682A02F4798DC5580DBDCE0EBEFF6DA86F7D9EE1371847A8B8B4C14A5E2",
+      "beforeEvidence": "delivery-docs-before.json or delivery-index-before.json"
+    },
+    {
+      "path": "D:\\ES\\docs\\新引擎准入与覆盖矩阵.md",
+      "kind": "modified-document",
+      "beforeSHA256": "4AF958654C60AB6397FE15DF29C9E3AFA6D5EF687E859DB984B716DEDEE5266E",
+      "afterSHA256": "39A61E0FE442EAEE5C7128F1DECB7AA9861F6213CE35522FCAA0D49BA15C4225",
+      "beforeEvidence": "delivery-docs-before.json or delivery-index-before.json"
+    },
+    {
+      "path": "D:\\ES\\docs\\新引擎五步改造进度.md",
+      "kind": "modified-document",
+      "beforeSHA256": "66FDDCD939BA33BF974B82B2EAB33C9C9387697E73A7619D731CA5D0FCD6FA3B",
+      "afterSHA256": "87756672719B8BCA27127808535A4EFD8DA0E0A863FF6A75C6AB8208B1D65A43",
+      "beforeEvidence": "delivery-docs-before.json or delivery-index-before.json"
+    },
+    {
+      "path": "D:\\ES\\docs\\CORE_9机器苹果派纸笔_接口交接.md",
+      "kind": "added-document",
+      "beforeSHA256": null,
+      "afterSHA256": "97FBF019CA7959B5D6ABA100498ABE74FA12E98DB2268E15C02617B8398D6626"
+    },
+    {
+      "path": "D:\\ES\\docs\\CORE_9机器苹果派纸笔_验收记录.md",
+      "kind": "added-document",
+      "beforeSHA256": null,
+      "afterSHA256": "C8069B156E4758A606B11AF33F417957D801FFBD0838EF6B665737B2C8934DB2"
+    },
+    {
+      "path": "D:\\ES\\docs\\CORE_9机器苹果派纸笔_隔离HTTP样例.md",
+      "kind": "added-document",
+      "beforeSHA256": null,
+      "afterSHA256": "515B2DB326E41BD0059E8B8FD89A0A54BFA5B92BC2FF4753BAC93446D6F1A71C"
+    },
+    {
+      "path": "C:\\Users\\Ariaplume\\OneDrive\\Desktop\\es文测\\docs\\接口交接\\CORE_9机器苹果派纸笔_接口交接.md",
+      "kind": "added-document",
+      "beforeSHA256": null,
+      "afterSHA256": "97FBF019CA7959B5D6ABA100498ABE74FA12E98DB2268E15C02617B8398D6626"
+    },
+    {
+      "path": "C:\\Users\\Ariaplume\\OneDrive\\Desktop\\es文测\\docs\\接口交接\\CORE_9机器苹果派纸笔_验收记录.md",
+      "kind": "added-document",
+      "beforeSHA256": null,
+      "afterSHA256": "C8069B156E4758A606B11AF33F417957D801FFBD0838EF6B665737B2C8934DB2"
+    },
+    {
+      "path": "C:\\Users\\Ariaplume\\OneDrive\\Desktop\\es文测\\docs\\接口交接\\CORE_9机器苹果派纸笔_隔离HTTP样例.md",
+      "kind": "added-document",
+      "beforeSHA256": null,
+      "afterSHA256": "515B2DB326E41BD0059E8B8FD89A0A54BFA5B92BC2FF4753BAC93446D6F1A71C"
+    }
+  ],
+  "protections": [
+    {
+      "path": "D:\\ES\\pom.xml",
+      "beforeSHA256": "CCDA7424EBB49C505D9A6E0444871FCC2B93F864C167E8BC49722FEE20830971",
+      "afterSHA256": "CCDA7424EBB49C505D9A6E0444871FCC2B93F864C167E8BC49722FEE20830971",
+      "unchanged": true
+    },
+    {
+      "path": "D:\\ES\\src\\main\\resources\\application.yml",
+      "beforeSHA256": "D82D0D4EAA92A84EA4D9B05F5969CE7EA35A1DA18ED878875D1C25DC3E1A2130",
+      "afterSHA256": "D82D0D4EAA92A84EA4D9B05F5969CE7EA35A1DA18ED878875D1C25DC3E1A2130",
+      "unchanged": true
+    }
+  ],
+  "notes": [
+    "D:/ES has no usable Git HEAD; no Git init/reset/clean performed.",
+    "Initial global snapshot also observes dev1 changes; only explicit own list is attributed here.",
+    "Godot source, CardLab, live DB/service and online data were not part of any write action.",
+    "No new schema migration; only readonly preflight SQL. Existing theft and lifecycle schemas remain prerequisites.",
+    "Generated output stays in own target/core9-items-three-20261211; final raw logs and samples are archived in both handoff directories."
+  ]
+}

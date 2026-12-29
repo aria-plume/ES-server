@@ -18,7 +18,7 @@ public class FormalAdmissionController {
     @GetMapping("/api/v1/admission/formal-readiness")
     public Result<FormalAdmissionReportVO> getFormalReadiness() {
         var report=formalAdmissionService.inspectFormalReadiness();
-        // 旧报告仅审计模板覆盖；实际运行权限以新引擎清单为准。
+        // 公共模板仍保留未准入卡牌；报告与实际开局共用正式规则校验。
         report.setRuntimeAdmission(com.ariaplume.es.game.engine.EngineAdmission.manifest());
         return Result.success(report);
     }

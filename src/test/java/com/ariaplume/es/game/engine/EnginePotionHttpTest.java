@@ -23,7 +23,7 @@ class EnginePotionHttpTest {
         static DataSource source;
         @Bean @Primary DataSource potionHttpDataSource(){return source;}
         @Bean @Primary EngineDecks potionHttpDecks(EngineStore store,EngineFacts facts){return new EngineDecks(store,facts){
-            @Override public void initialize(long game){super.initialize(game);store.jdbc().update("DELETE FROM shop_shelf WHERE game_id=?",game);store.jdbc().update("UPDATE game_item_card SET card_status='DECK',shop_shelf_id=NULL WHERE game_id=? AND card_status='SHELF'",game);int slot=0;for(long item:List.of(1017L,1017L,1013L)){long card=n(store.one("SELECT id FROM game_item_card WHERE game_id=? AND item_id=? AND card_status='DECK' ORDER BY id LIMIT 1",game,item),"id");long shelf=store.insert("INSERT INTO shop_shelf(game_id,cell_id,slot_no,item_id,item_card_id) VALUES(?,90000102,?,?,?)",game,++slot,item,card);store.changed("UPDATE game_item_card SET card_status='SHELF',shop_shelf_id=? WHERE game_id=? AND id=?",shelf,game,card);}}
+            @Override public void initialize(long game){super.initialize(game);EngineTestDatabase.shopFixture(store,game,List.of(1017L,1017L,1013L));}
         };}
     }
     record Agent(String token,long user) { }
@@ -37,7 +37,7 @@ class EnginePotionHttpTest {
             call("POST","/api/v1/rooms/"+room+"/select-character",a,Map.of("selectedCharacterId",105));call("POST","/api/v1/rooms/"+room+"/select-character",b,Map.of("selectedCharacterId",109));
             long until=System.nanoTime()+Duration.ofSeconds(45).toNanos();while(game==0 && System.nanoTime()<until){var r=map(call("GET","/api/v1/rooms/"+room,a,null));if(r.get("currentGameId") instanceof Number id)game=id.longValue();else Thread.sleep(150);}assertTrue(game>0);
             for(var p:list(view().get("players")))players.put(n(p,"userId"),n(p,"playerId"));hero=players.get(a.user());live=true;heartbeat();ownTurn();
-            assertEquals(EngineAdmission.BATCH,s(map(view().get("engineState")),"batchId"));assertEquals(0,n(own(),"coins"));move(90000104);
+            assertEquals(EngineAdmission.BATCH,s(map(view().get("engineState")),"batchId"));assertEquals(3,n(own(),"coins"));move(90000104);
             for(int bounded=0;n(own(),"coins")<4 && bounded<80;bounded++){ownTurn();if(n(own(),"currentSocialPoints")<2){end();continue;}var attrs=map(own().get("effectiveAttributes"));String best=attrs.keySet().stream().max(Comparator.comparingLong(k->n(attrs,k))).orElseThrow().toUpperCase(Locale.ROOT);action("WORK",Map.of("attributeType",best));works++;}
             assertTrue(n(own(),"coins")>=4);move(90000101);move(90000102);long first=buyPotion();var before=own();var baseAttributes=map(before.get("effectiveAttributes"));
             var firstRequest=body("PLAY_ITEM",Map.of("playerItemId",first));var used=map(call("POST","/api/v1/games/"+game+"/actions",a,firstRequest));evidence.put("singleUse",used);evidence.put("firstRequest",firstRequest);
@@ -63,7 +63,7 @@ class EnginePotionHttpTest {
     Map<String,Object> view() throws Exception{return map(call("GET","/api/v1/games/"+game+"/player-view",a,null));}
     Map<String,Object> own() throws Exception{return list(view().get("players")).stream().filter(p->n(p,"userId")==a.user()).findFirst().orElseThrow();}
     Map<String,Object> body(String action,Map<String,Object> payload) throws Exception{return Map.of("requestId",UUID.randomUUID().toString(),"playerId",hero,"stateVersion",n(view(),"stateVersion"),"actionType",action,"payload",payload);}
-    Map<String,Object> action(String action,Map<String,Object> payload) throws Exception{var result=map(call("POST","/api/v1/games/"+game+"/actions",a,body(action,payload)));if(result.get("pendingCheck") instanceof Map<?,?>){var check=map(result.get("pendingCheck"));call("POST","/api/v1/games/"+game+"/checks/"+n(check,"checkId")+"/roll",a,Map.of("requestId",UUID.randomUUID().toString(),"stateVersion",n(check,"stateVersion"),"authorizationRound",n(check,"authorizationRound"),"dice",6));}return result;}
+    Map<String,Object> action(String action,Map<String,Object> payload) throws Exception{var result=map(call("POST","/api/v1/games/"+game+"/actions",a,body(action,payload)));if(result.get("pendingCheck") instanceof Map<?,?>){var check=map(result.get("pendingCheck"));call("POST","/api/v1/games/"+game+"/checks/"+n(check,"checkId")+"/roll",a,Map.of("requestId",UUID.randomUUID().toString(),"stateVersion",n(check,"stateVersion"),"authorizationRound",n(check,"authorizationRound"),"dice","FOREST_MOVE".equals(s(check,"businessType"))?3:6));}return result;}
     void end() throws Exception{action("END_TURN",Map.of());}
     void ownTurn() throws Exception{var v=view();long current=n(map(v.get("engineState")),"currentPlayerId");if(current==hero)return;assertEquals(players.get(b.user()),current);call("POST","/api/v1/games/"+game+"/actions",b,Map.of("requestId",UUID.randomUUID().toString(),"playerId",current,"stateVersion",n(v,"stateVersion"),"actionType","END_TURN","payload",Map.of()));}
     void move(long target) throws Exception{ownTurn();if(n(own(),"currentSpeedPoints")<1){end();ownTurn();}action("MOVE_ONE_STEP",Map.of("targetCellId",target));}

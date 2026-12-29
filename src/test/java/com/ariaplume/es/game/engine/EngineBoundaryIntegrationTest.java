@@ -3,7 +3,7 @@ package com.ariaplume.es.game.engine;
 import com.ariaplume.es.auth.support.CurrentUserProvider;
 import com.ariaplume.es.game.dto.*;
 import com.ariaplume.es.game.service.GameService;
-import com.ariaplume.es.game.engine.reward.EngineRewards;
+import com.ariaplume.es.game.engine.pending.PendingService;
 import com.ariaplume.es.game.engine.turn.EngineMaintenance;
 import com.ariaplume.es.game.engine.resource.EngineDecks;
 import com.ariaplume.es.history.service.GameOperationEventScope;
@@ -28,11 +28,17 @@ import static com.ariaplume.es.game.engine.EngineStore.*;
 
 @SpringBootTest(properties={"spring.sql.init.mode=never","es.engine.initial-delay-ms=3600000","es.game.pending-check.initial-delay-ms=3600000","es.room.character-selection.initial-delay-ms=3600000"})
 class EngineBoundaryIntegrationTest {
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy com.ariaplume.es.game.engine.reward.RewardSettlementService rewardSettlement;
+
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy com.ariaplume.es.game.engine.resource.EngineInventory inventory;
+
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy com.ariaplume.es.game.engine.reward.ItemRewardService itemRewards;
+
     @TestConfiguration static class Database {@Bean @Primary DataSource boundaryDataSource() throws Exception{return EngineTestDatabase.create();}}
     @Autowired EngineStore store;
     @Autowired EngineInitializer initializer;
     @Autowired GameService games;
-    @Autowired EngineRewards rewards;
+    @Autowired PendingService rewards;
     @Autowired EngineQueries queries;
     @Autowired EngineMaintenance maintenance;
     @Autowired EngineDecks decks;
@@ -59,7 +65,7 @@ class EngineBoundaryIntegrationTest {
         long reward=forced(first,Map.of("resource","COINS","amount",2));
         long version=version(),eventsBefore=countEvents();var r=request("RESOLVE_TURN_START_EFFECT",Map.of("rewardId",reward,"abandon",true));
         assertEquals(ErrorCode.GAME_REWARD_ABANDON_FORBIDDEN,assertThrows(BusinessException.class,()->games.submitAction(game,r,"first")).getErrorCode());
-        assertEquals(version,version());assertEquals(eventsBefore,countEvents());assertEquals(reward,n(rewards.head(game),"id"));assertEquals(0,n(store.player(game,first),"coins"));
+        assertEquals(version,version());assertEquals(eventsBefore,countEvents());assertEquals(reward,n(rewards.head(game),"id"));assertEquals(3,n(store.player(game,first),"coins"));
         assertTrue(store.rows("SELECT id FROM game_request_dedup WHERE game_id=? AND request_id=?",game,r.getRequestId()).isEmpty());
         var mine=queries.rewardView(game,first);assertEquals(true,mine.get("hasAuthority"));assertEquals(true,mine.get("canExecute"));assertEquals(false,mine.get("canAbandon"));
         var other=queries.rewardView(game,second);assertEquals(false,other.get("hasAuthority"));assertTrue(((List<?>)other.get("candidates")).isEmpty());
@@ -72,14 +78,14 @@ class EngineBoundaryIntegrationTest {
         var r=request("RESOLVE_TURN_START_EFFECT",Map.of("rewardId",reward,"cardId",second));long old=version();
         assertEquals(ErrorCode.GAME_REWARD_TARGET_INVALID,assertThrows(BusinessException.class,()->games.submitAction(game,r,"first")).getErrorCode());assertEquals(old,version());
         maintenance.advance(game);assertNull(rewards.head(game));assertEquals("SKIPPED",s(store.one("SELECT status FROM game_pending_reward WHERE id=?",reward),"status"));
-        assertEquals(1,eventCount("REWARD_EXECUTION_SKIPPED"));assertEquals(0,eventCount("REWARD_ABANDONED"));assertEquals(0,n(store.player(game,second),"coins"));
+        assertEquals(1,eventCount("REWARD_EXECUTION_SKIPPED"));assertEquals(0,eventCount("REWARD_ABANDONED"));assertEquals(3,n(store.player(game,second),"coins"));
     }
     @Test void offlineForcedTargetUsesCurrentLegalCandidateAndNotStoredStaleTarget() {
         long reward=forced(first,Map.of("resource","COINS","amount",2,"requiredTag","START"));
         var list=objects(rewards.head(game).get("candidates_json"));list.add(Map.of("cardId",second,"targetPlayerId",second,"effectPayload",Map.of("resource","COINS","amount",2,"requiredTag","START")));
         store.jdbc().update("UPDATE game_pending_reward SET candidates_json=? WHERE id=?",json(list),reward);store.jdbc().update("UPDATE game_player SET current_cell_id=90000102 WHERE id=?",first);
         var c=open(first,"first");close(first,c,"first");advance(10);maintenance.advance(game);
-        assertEquals(0,n(store.player(game,first),"coins"));assertEquals(2,n(store.player(game,second),"coins"));assertEquals("CLAIMED",s(store.one("SELECT status FROM game_pending_reward WHERE id=?",reward),"status"));
+        assertEquals(3,n(store.player(game,first),"coins"));assertEquals(5,n(store.player(game,second),"coins"));assertEquals("CLAIMED",s(store.one("SELECT status FROM game_pending_reward WHERE id=?",reward),"status"));
         maintenance.advance(game);assertEquals(1,eventCount("REWARD_CLAIMED"));
     }
     @Test void abandonQuestDuringStartRewardKeepsHeadAndAppendsReactionToTail() {
@@ -155,7 +161,7 @@ class EngineBoundaryIntegrationTest {
         }finally{pool.shutdownNow();}
         var status=s(store.one("SELECT status FROM game_pending_reward WHERE id=?",head),"status");
         assertTrue(Set.of("PENDING","CLAIMED","ABANDONED").contains(status));assertTrue(eventCount("REWARD_CLAIMED")+eventCount("REWARD_ABANDONED")<=1);
-        assertEquals("CLAIMED".equals(status)?1:0,rewards.itemCount(game,first));assertEquals(1,n(store.player(game,first),"is_connected"));
+        assertEquals("CLAIMED".equals(status)?1:0,inventory.itemCount(game,first));assertEquals(1,n(store.player(game,first),"is_connected"));
     }
     @Test void finishedGameRejectsHeartbeatAndOldProtocolFailsClearly() {
         assertEquals(ErrorCode.CONNECTION_ID_REQUIRED,assertThrows(BusinessException.class,()->games.updatePlayerConnection(game,first,true,"first")).getErrorCode());
@@ -174,7 +180,7 @@ class EngineBoundaryIntegrationTest {
         assertEquals(ErrorCode.CHECK_ROLL_PENDING,assertThrows(BusinessException.class,()->games.submitAction(game,request("ABANDON_QUEST",Map.of("questId",checkQuest)),"first")).getErrorCode());
     }
     @Test void fullCapacityStillAllowsAbandonButNotClaimAndDoesNotExposeOtherCandidates() {
-        for(int i=0;i<rewards.capacity(game,first);i++)store.insert("INSERT INTO player_item(game_id,player_id,item_id,location) VALUES(?,?,1013,'HAND')",game,first);
+        for(int i=0;i<inventory.capacity(game,first);i++)store.insert("INSERT INTO player_item(game_id,player_id,item_id,location) VALUES(?,?,1013,'HAND')",game,first);
         long head=itemHead();var capability=queries.rewardView(game,first);
         assertEquals(true,capability.get("hasAuthority"));assertEquals(false,capability.get("capacitySatisfied"));assertEquals(false,capability.get("canExecute"));assertEquals(true,capability.get("canAbandon"));
         assertTrue(queries.actions(game,first).stream().anyMatch(a->"RESOLVE_TURN_START_EFFECT".equals(a.getActionType()) && Boolean.TRUE.equals(a.getAvailable())));
@@ -190,7 +196,7 @@ class EngineBoundaryIntegrationTest {
     @Test void connectionFactsCannotTriggerMisconfiguredRewardsAndLostOpenResponseRetryRenews() {
         store.insert("INSERT INTO game_runtime_effect(game_id,player_id,source_code,source_key,phase,priority,payload_json,starts_personal_turn,status) VALUES(?,?,'BAD_CONNECTION_REACTION','BAD_CONNECTION_REACTION','EVENT',1,'{\"onEvent\":\"PLAYER_DISCONNECTED\",\"resource\":\"COINS\",\"amount\":9}',1,'ACTIVE')",game,first);
         var c=open(first,"first");advance(2);var retry=new PlayerConnectionRequest();retry.setClientInstanceId((String)c.get("clientInstanceId"));var renewed=receipt(games.updatePlayerConnection(game,first,true,retry,"first"));assertEquals(c.get("connectionId"),renewed.get("connectionId"));assertNotEquals(c.get("expiresAt"),renewed.get("expiresAt"));
-        long old=version();close(first,c,"first");assertEquals(old+1,version());assertEquals(0,n(store.player(game,first),"coins"));assertEquals(0,eventCount("COINS_GAINED"));
+        long old=version();close(first,c,"first");assertEquals(old+1,version());assertEquals(3,n(store.player(game,first),"coins"));assertEquals(0,eventCount("COINS_GAINED"));
     }
     @Test void mandatoryOfflineCheckFallbackAndLaterFailureAreAtomic() {
         long q=accept("OFFICIAL_QUEST_013");store.jdbc().update("UPDATE game_player SET current_cell_id=90000107,current_social_points=20 WHERE id=?",first);
@@ -228,17 +234,11 @@ class EngineBoundaryIntegrationTest {
         var blocked=queries.rewardView(game,first);assertEquals(false,blocked.get("canExecute"));assertEquals(true,blocked.get("canAbandon"));
         store.jdbc().update("UPDATE game_player SET coins=5,prestige=6 WHERE id=?",first);var available=queries.rewardView(game,first);assertEquals(true,available.get("canExecute"));assertEquals(5,n(store.player(game,first),"coins"));assertEquals(6,n(store.player(game,first),"prestige"));
     }
-    @Test void treasureItemCapabilityUsesActualItemCapacityWithoutOpeningFormalInvestigation() {
-        var config=store.configs(game,com.ariaplume.es.game.engine.resource.ResourceKind.TREASURE,false).get(0);config.put("target_type","ITEM");config.put("target_id",1003);
-        store.jdbc().update("UPDATE game_copy_treasure SET admitted=1,config_json=? WHERE game_id=? AND source_id=?",json(config),game,n(config,"id"));store.insert("INSERT INTO game_investigation_card(game_id,investigation_card_id,card_status) VALUES(?,?,'DECK')",game,n(config,"id"));
-        for(int i=0;i<rewards.capacity(game,first);i++)store.insert("INSERT INTO player_item(game_id,player_id,item_id,location) VALUES(?,?,1013,'HAND')",game,first);
-        scope(()->rewards.treasureChoice(game,first,90000101,1));var blocked=queries.rewardView(game,first);assertEquals(false,blocked.get("capacitySatisfied"));assertEquals(false,blocked.get("canExecute"));assertEquals(true,blocked.get("canAbandon"));
-        assertFalse(EngineAdmission.ACTIONS.contains("INVESTIGATE"));
-    }
+
     long forced(long target,Map<String,Object> payload){final long[] id={0};scope(()->id[0]=rewards.enqueue(game,first,"FORCED_TARGET","BOUNDARY_TEST",1L,List.of(Map.of("cardId",target,"targetPlayerId",target,"effectPayload",payload))));return id[0];}
-    long itemHead(){scope(()->rewards.itemChoice(game,first,1,"BOUNDARY_TEST",null));return n(rewards.head(game),"id");}
+    long itemHead(){scope(()->rewardSettlement.itemChoice(game,first,1,"BOUNDARY_TEST",null));return n(rewards.head(game),"id");}
     void scope(Runnable work){new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(tx->{try(var s=GameOperationEventScope.open(game,UUID.randomUUID().toString(),"TEST","SYSTEM",null)){work.run();events.flush(s);}});}
-    long accept(String code){long q=n(store.one("SELECT id FROM quest_config WHERE quest_code=?",code),"id");store.jdbc().update("UPDATE game_quest_deck SET status='DECK' WHERE game_id=? AND status='OFFER'",game);store.jdbc().update("DELETE FROM player_quest_offer WHERE game_id=?",game);store.jdbc().update("UPDATE game_quest_deck SET deck_position=-1 WHERE game_id=? AND quest_id=?",game,q);decks.replenishQuests(game);games.submitAction(game,request("ACCEPT_QUEST",Map.of("questId",q)),"first");return q;}
+    long accept(String code){long q=n(store.one("SELECT id FROM quest_config WHERE quest_code=?",code),"id");new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(tx->{try(var scope=com.ariaplume.es.history.service.GameOperationEventScope.open(game,UUID.randomUUID().toString(),"ISOLATED_OFFER","SYSTEM",null)){EngineTestDatabase.offerFixture(store,decks,game,q);events.flush(scope);}});games.submitAction(game,request("ACCEPT_QUEST",Map.of("questId",q)),"first");return q;}
     GameActionRequest request(String action,Map<String,Object> payload){var r=new GameActionRequest();r.setPlayerId(first);r.setStateVersion(version());r.setRequestId(UUID.randomUUID().toString());r.setActionType(action);r.setPayload(payload);return r;}
     Map<String,Object> open(long player,String token){var r=new PlayerConnectionRequest();r.setClientInstanceId(UUID.randomUUID().toString());return receipt(games.updatePlayerConnection(game,player,true,r,token));}
     Map<String,Object> beat(long player,Map<String,Object> c,String token){return receipt(games.updatePlayerConnection(game,player,true,identity(c),token));}

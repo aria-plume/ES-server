@@ -17,6 +17,10 @@ public class PartnerRecruitResultVO {
     private Long dismissedPlayerPartnerId;
     private String message;
     private String messageText;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private PartnerRecruitPaymentVO payment;
+    public PartnerRecruitPaymentVO getPayment(){return payment;}
+    public void setPayment(PartnerRecruitPaymentVO payment){this.payment=payment;}
 
     // 幂等响应重放需要恢复首次返回的数据，不重新执行招募。
     public PartnerRecruitResultVO() { }

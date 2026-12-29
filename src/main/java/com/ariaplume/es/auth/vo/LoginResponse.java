@@ -6,6 +6,7 @@ public class LoginResponse {
     private String refreshToken;
     private Long expiresIn;
     private UserInfoVO user;
+    private Integer gameRenewalVersion;
 
     public LoginResponse() {
     }
@@ -20,6 +21,13 @@ public class LoginResponse {
     public String getAccessToken() {
         return accessToken;
     }
+
+    public LoginResponse(String accessToken,String refreshToken,Long expiresIn,UserInfoVO user,Integer gameRenewalVersion){
+        this(accessToken,refreshToken,expiresIn,user);this.gameRenewalVersion=gameRenewalVersion;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public Integer getGameRenewalVersion(){return gameRenewalVersion;}
 
     public String getRefreshToken() {
         return refreshToken;

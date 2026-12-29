@@ -1,0 +1,1818 @@
+{
+  "evidenceType" : "ISOLATED_REAL_HTTP",
+  "runId" : "ddc5c875-b5a6-4df8-9231-3b3aec5ef46b",
+  "scenario" : "turbid",
+  "gameId" : 4,
+  "subjectPlayerId" : 7,
+  "observerPlayerId" : 8,
+  "databaseIdentity" : "jdbc:h2:mem:six_http_ddc5c875b5a64df892313b3aec5ef46b;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000",
+  "httpBase" : "http://127.0.0.1:41367",
+  "fixtures" : [ {
+    "kind" : "INITIAL_SETUP",
+    "beforeSampleCount" : 0,
+    "details" : {
+      "characterId" : 107,
+      "otherCharacterId" : 109,
+      "mapId" : 1,
+      "method" : "沿用隔离房间/账号夹具，通过真实EngineInitializer建局；令牌仅进程内生成，不记录，不验证登录流程"
+    }
+  }, {
+    "kind" : "ITEM_ACQUIRE",
+    "beforeSampleCount" : 0,
+    "details" : {
+      "cardId" : 155,
+      "itemId" : 1018,
+      "playerItemId" : 1,
+      "method" : "复用已有acquireItem隔离夹具，不伪装购买HTTP"
+    }
+  } ],
+  "samples" : {
+    "equipped" : {
+      "method" : "POST",
+      "path" : "/api/v1/games/4/actions",
+      "requestBody" : {
+        "actionType" : "EQUIP_ITEM",
+        "requestId" : "bcd15447-0f22-45a0-9514-0b8349a448bd",
+        "playerId" : 7,
+        "stateVersion" : 1,
+        "payload" : {
+          "playerItemId" : 1
+        }
+      },
+      "httpStatus" : 200,
+      "response" : {
+        "code" : 1,
+        "data" : {
+          "actionType" : "EQUIP_ITEM",
+          "actionTypeText" : "装备道具",
+          "animations" : [ ],
+          "bossProgress" : null,
+          "deckDraws" : [ ],
+          "gameId" : 4,
+          "investigation" : null,
+          "itemOperation" : {
+            "freeShopRefreshes" : 0,
+            "loadCapacity" : 3,
+            "partnerSlotsUsed" : 0,
+            "staffGapEnabled" : false,
+            "trailers" : [ ],
+            "socialAfter" : 2,
+            "coinsAfter" : 3,
+            "pendingRewardsCreated" : [ ]
+          },
+          "itemSell" : null,
+          "itemUse" : {
+            "fromCellId" : 100010,
+            "itemId" : 1018,
+            "itemName" : "马蹄铁",
+            "itemType" : "EQUIPMENT",
+            "itemTypeText" : "装备",
+            "locationAfter" : "EQUIPPED",
+            "locationAfterText" : "装备栏",
+            "playerItemId" : 1,
+            "replacedPlayerItemId" : null,
+            "socialAfter" : 2,
+            "socialDelta" : 0,
+            "speedAfter" : 2,
+            "speedDelta" : 0,
+            "toCellId" : 100010
+          },
+          "logs" : [ "装备道具已完成。" ],
+          "movement" : null,
+          "newStateVersion" : 2,
+          "nextAvailableActions" : [ {
+            "actionType" : "ABANDON_QUEST",
+            "available" : false,
+            "reason" : "没有进行中的任务",
+            "actionTypeText" : "放弃任务",
+            "reasonText" : "没有进行中的任务"
+          }, {
+            "actionType" : "ACCEPT_QUEST",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "接取任务",
+            "reasonText" : null
+          }, {
+            "actionType" : "DISCARD_ITEM",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "弃置道具",
+            "reasonText" : null
+          }, {
+            "actionType" : "DISMISS_PARTNER",
+            "available" : false,
+            "reason" : "没有可遣散的伙伴",
+            "actionTypeText" : "遣散伙伴",
+            "reasonText" : "没有可遣散的伙伴"
+          }, {
+            "actionType" : "DRAW_PARTNER_OFFER",
+            "available" : false,
+            "reason" : "请先到招募点",
+            "actionTypeText" : "翻开伙伴候选",
+            "reasonText" : "请先到招募点"
+          }, {
+            "actionType" : "END_TURN",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "结束回合",
+            "reasonText" : null
+          }, {
+            "actionType" : "EQUIP_ITEM",
+            "available" : false,
+            "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+            "actionTypeText" : "装备道具",
+            "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+          }, {
+            "actionType" : "MOVE_ONE_STEP",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "移动",
+            "reasonText" : null
+          }, {
+            "actionType" : "PAY_QUEST_RESOURCE",
+            "available" : false,
+            "reason" : "没有进行中的任务",
+            "actionTypeText" : "支付任务资源",
+            "reasonText" : "没有进行中的任务"
+          }, {
+            "actionType" : "PLAY_ITEM",
+            "available" : false,
+            "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+            "actionTypeText" : "打出道具",
+            "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+          }, {
+            "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+            "available" : false,
+            "reason" : "没有进行中的任务",
+            "actionTypeText" : "满社交任务判定",
+            "reasonText" : "没有进行中的任务"
+          }, {
+            "actionType" : "QUEST_SOCIAL_CHECK",
+            "available" : false,
+            "reason" : "没有进行中的任务",
+            "actionTypeText" : "任务判定",
+            "reasonText" : "没有进行中的任务"
+          }, {
+            "actionType" : "RECRUIT_PARTNER",
+            "available" : false,
+            "reason" : "没有待领候选",
+            "actionTypeText" : "招募伙伴",
+            "reasonText" : "没有待领候选"
+          }, {
+            "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+            "available" : false,
+            "reason" : "没有待领候选",
+            "actionTypeText" : "从候选中招募伙伴",
+            "reasonText" : "没有待领候选"
+          }, {
+            "actionType" : "REFRESH_QUEST_OFFERS",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "刷新公共任务",
+            "reasonText" : null
+          }, {
+            "actionType" : "RESOLVE_TURN_START_EFFECT",
+            "available" : false,
+            "reason" : "没有待领候选",
+            "actionTypeText" : "处理回合开始效果",
+            "reasonText" : "没有待领候选"
+          }, {
+            "actionType" : "RESOURCE_EXCHANGE",
+            "available" : false,
+            "reason" : "请先到交换处",
+            "actionTypeText" : "资源交换",
+            "reasonText" : "请先到交换处"
+          }, {
+            "actionType" : "SHOP_BUY_ITEM",
+            "available" : false,
+            "reason" : "请先到商店",
+            "actionTypeText" : "购买商店道具",
+            "reasonText" : "请先到商店"
+          }, {
+            "actionType" : "SHOP_REFRESH",
+            "available" : false,
+            "reason" : "请先到商店",
+            "actionTypeText" : "刷新商店",
+            "reasonText" : "请先到商店"
+          }, {
+            "actionType" : "SHOP_SELL_ITEM",
+            "available" : false,
+            "reason" : "请先到商店",
+            "actionTypeText" : "出售道具",
+            "reasonText" : "请先到商店"
+          }, {
+            "actionType" : "STAFF_GAP_MOVE",
+            "available" : false,
+            "reason" : "本回合未选择仍装备的法杖魔法行动点",
+            "actionTypeText" : "STAFF_GAP_MOVE",
+            "reasonText" : "本回合未选择仍装备的法杖魔法行动点"
+          }, {
+            "actionType" : "SUBMIT_QUEST",
+            "available" : false,
+            "reason" : "没有当前可提交的已达成任务",
+            "actionTypeText" : "提交任务结算",
+            "reasonText" : "没有当前可提交的已达成任务"
+          }, {
+            "actionType" : "SUBMIT_QUEST_ITEM",
+            "available" : false,
+            "reason" : "没有进行中的任务",
+            "actionTypeText" : "提交任务道具",
+            "reasonText" : "没有进行中的任务"
+          }, {
+            "actionType" : "UNEQUIP_ITEM",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "收回装备",
+            "reasonText" : null
+          }, {
+            "actionType" : "USE_CHARACTER_SKILL",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "使用角色技能",
+            "reasonText" : null
+          }, {
+            "actionType" : "USE_ITEM",
+            "available" : false,
+            "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+            "actionTypeText" : "使用道具",
+            "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+          }, {
+            "actionType" : "USE_RAILWAY",
+            "available" : false,
+            "reason" : "当前位置没有合法铁路目标",
+            "actionTypeText" : "使用铁路",
+            "reasonText" : "当前位置没有合法铁路目标"
+          }, {
+            "actionType" : "WORK",
+            "available" : false,
+            "reason" : "当前位置不是打工点",
+            "actionTypeText" : "打工",
+            "reasonText" : "当前位置不是打工点"
+          } ],
+          "oldStateVersion" : 1,
+          "partnerOffer" : null,
+          "partnerRecruit" : null,
+          "pendingCheck" : null,
+          "playerFacingLogs" : [ "装备道具已完成" ],
+          "playerFacingMessage" : "你装备了道具「马蹄铁」。",
+          "playerViewState" : {
+            "gameId" : 4,
+            "mapConfigId" : 1,
+            "gameStatus" : "RUNNING",
+            "currentRound" : 1,
+            "currentTurnUserId" : 7,
+            "currentTurnSeq" : 1,
+            "stateVersion" : 2,
+            "winnerUserId" : null,
+            "players" : [ {
+              "activeItemEffects" : [ ],
+              "characterSkillEffectId" : "CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY",
+              "characterSkillName" : "魔法把戏",
+              "characterSkillText" : "将一个道具的种类改变为任意种类（一局一次）",
+              "coins" : 3,
+              "currentCellCode" : "A10",
+              "currentCellId" : 100010,
+              "currentCellName" : "市政厅",
+              "currentCellNameText" : "市政厅",
+              "currentSocialPoints" : 2,
+              "currentSpeedPoints" : 2,
+              "effectiveAttributes" : {
+                "strength" : 5,
+                "speed" : 2,
+                "social" : 2,
+                "charm" : 2,
+                "magic" : 3,
+                "mind" : 2
+              },
+              "equivalentPrestige" : 0,
+              "initialCharacterCode" : "INITIAL_TURBID_STAR",
+              "initialCharacterId" : 107,
+              "initialCharacterName" : "浊星",
+              "initialCharacterTitle" : "落榜生",
+              "isConnected" : 1,
+              "nickname" : "取样甲",
+              "playerId" : 7,
+              "prestige" : 0,
+              "turnOrder" : 1,
+              "userId" : 7
+            }, {
+              "activeItemEffects" : [ ],
+              "characterSkillEffectId" : "CHARACTER_YE_LING_EXTRA_TURN_PENDING",
+              "characterSkillName" : "通宵",
+              "characterSkillText" : "获得一个额外回合（一局一次）",
+              "coins" : 3,
+              "currentCellCode" : "A10",
+              "currentCellId" : 100010,
+              "currentCellName" : "市政厅",
+              "currentCellNameText" : "市政厅",
+              "currentSocialPoints" : 0,
+              "currentSpeedPoints" : 0,
+              "effectiveAttributes" : {
+                "strength" : 2,
+                "speed" : 3,
+                "social" : 2,
+                "charm" : 2,
+                "magic" : 3,
+                "mind" : 2
+              },
+              "equivalentPrestige" : 0,
+              "initialCharacterCode" : "INITIAL_YE_LING",
+              "initialCharacterId" : 109,
+              "initialCharacterName" : "夜灵",
+              "initialCharacterTitle" : "夜骐",
+              "isConnected" : 1,
+              "nickname" : "取样乙",
+              "playerId" : 8,
+              "prestige" : 0,
+              "turnOrder" : 2,
+              "userId" : 8
+            } ],
+            "engineState" : {
+              "engineVersion" : "EVENT_V2",
+              "batchId" : "CORE_9_PUBLIC_SHOP",
+              "connectionPolicy" : {
+                "heartbeatSeconds" : 5,
+                "reconnectWaitSeconds" : 10,
+                "initialGraceSeconds" : 45,
+                "timeoutSeconds" : 15
+              },
+              "movementRulesVersion" : 2,
+              "questSubmissionVersion" : 1,
+              "partnerRecruitmentVersion" : 1,
+              "serverDiceVersion" : 1,
+              "phase" : "MIDDLE",
+              "phaseCursor" : 0,
+              "personalTurnNo" : 1,
+              "isExtraTurn" : false,
+              "pausedReason" : null,
+              "currentPlayerId" : 7,
+              "personalTurns" : [ {
+                "personalTurnNo" : 1,
+                "playerId" : 7
+              }, {
+                "personalTurnNo" : 0,
+                "playerId" : 8
+              } ],
+              "publicShop" : {
+                "cellId" : null,
+                "cellName" : "公共商店",
+                "refreshSocialCost" : 2,
+                "shelfSize" : 3,
+                "items" : [ {
+                  "shelfSlotId" : 10,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 11,
+                  "itemId" : 1004,
+                  "itemName" : "纸杯蛋糕",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "食品",
+                  "buyPrice" : 1,
+                  "sellPrice" : 0,
+                  "description" : "使用后此回合团队社交+2",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 12,
+                  "itemId" : 1015,
+                  "itemName" : "拖车",
+                  "itemType" : "EQUIPMENT",
+                  "itemCategory" : "载具",
+                  "buyPrice" : 3,
+                  "sellPrice" : 2,
+                  "description" : "装备后负重+2，如果你没有伙伴，每回合开始前，可选择将任意移动点和负重相互转换",
+                  "itemTag" : "无伙伴",
+                  "itemTypeText" : "装备"
+                } ],
+                "reservedItems" : [ ],
+                "cellNameText" : "公共商店",
+                "freeRefreshes" : 0,
+                "inventoryGameId" : 4,
+                "inventoryScope" : "GAME",
+                "stateVersion" : 2
+              },
+              "shops" : [ {
+                "cellId" : null,
+                "cellName" : "公共商店",
+                "refreshSocialCost" : 2,
+                "shelfSize" : 3,
+                "items" : [ {
+                  "shelfSlotId" : 10,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 11,
+                  "itemId" : 1004,
+                  "itemName" : "纸杯蛋糕",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "食品",
+                  "buyPrice" : 1,
+                  "sellPrice" : 0,
+                  "description" : "使用后此回合团队社交+2",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 12,
+                  "itemId" : 1015,
+                  "itemName" : "拖车",
+                  "itemType" : "EQUIPMENT",
+                  "itemCategory" : "载具",
+                  "buyPrice" : 3,
+                  "sellPrice" : 2,
+                  "description" : "装备后负重+2，如果你没有伙伴，每回合开始前，可选择将任意移动点和负重相互转换",
+                  "itemTag" : "无伙伴",
+                  "itemTypeText" : "装备"
+                } ],
+                "reservedItems" : [ ],
+                "cellNameText" : "公共商店",
+                "freeRefreshes" : 0,
+                "inventoryGameId" : 4,
+                "inventoryScope" : "GAME",
+                "stateVersion" : 2
+              } ],
+              "shopAccessPoints" : [ {
+                "cellId" : 100009,
+                "cellNameText" : "集市",
+                "cellName" : "集市"
+              }, {
+                "cellId" : 100062,
+                "cellNameText" : "水晶集市",
+                "cellName" : "水晶集市"
+              }, {
+                "cellId" : 100091,
+                "cellNameText" : "商业街",
+                "cellName" : "商业街"
+              }, {
+                "cellId" : 100127,
+                "cellNameText" : "彩虹瀑布镇",
+                "cellName" : "彩虹瀑布镇"
+              } ],
+              "pendingReward" : null,
+              "availableActions" : [ {
+                "actionType" : "ABANDON_QUEST",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "放弃任务",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "ACCEPT_QUEST",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "接取任务",
+                "reasonText" : null
+              }, {
+                "actionType" : "DISCARD_ITEM",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "弃置道具",
+                "reasonText" : null
+              }, {
+                "actionType" : "DISMISS_PARTNER",
+                "available" : false,
+                "reason" : "没有可遣散的伙伴",
+                "actionTypeText" : "遣散伙伴",
+                "reasonText" : "没有可遣散的伙伴"
+              }, {
+                "actionType" : "DRAW_PARTNER_OFFER",
+                "available" : false,
+                "reason" : "请先到招募点",
+                "actionTypeText" : "翻开伙伴候选",
+                "reasonText" : "请先到招募点"
+              }, {
+                "actionType" : "END_TURN",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "结束回合",
+                "reasonText" : null
+              }, {
+                "actionType" : "EQUIP_ITEM",
+                "available" : false,
+                "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+                "actionTypeText" : "装备道具",
+                "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+              }, {
+                "actionType" : "MOVE_ONE_STEP",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "移动",
+                "reasonText" : null
+              }, {
+                "actionType" : "PAY_QUEST_RESOURCE",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "支付任务资源",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "PLAY_ITEM",
+                "available" : false,
+                "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+                "actionTypeText" : "打出道具",
+                "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+              }, {
+                "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "满社交任务判定",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "QUEST_SOCIAL_CHECK",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "任务判定",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "RECRUIT_PARTNER",
+                "available" : false,
+                "reason" : "没有待领候选",
+                "actionTypeText" : "招募伙伴",
+                "reasonText" : "没有待领候选"
+              }, {
+                "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+                "available" : false,
+                "reason" : "没有待领候选",
+                "actionTypeText" : "从候选中招募伙伴",
+                "reasonText" : "没有待领候选"
+              }, {
+                "actionType" : "REFRESH_QUEST_OFFERS",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "刷新公共任务",
+                "reasonText" : null
+              }, {
+                "actionType" : "RESOLVE_TURN_START_EFFECT",
+                "available" : false,
+                "reason" : "没有待领候选",
+                "actionTypeText" : "处理回合开始效果",
+                "reasonText" : "没有待领候选"
+              }, {
+                "actionType" : "RESOURCE_EXCHANGE",
+                "available" : false,
+                "reason" : "请先到交换处",
+                "actionTypeText" : "资源交换",
+                "reasonText" : "请先到交换处"
+              }, {
+                "actionType" : "SHOP_BUY_ITEM",
+                "available" : false,
+                "reason" : "请先到商店",
+                "actionTypeText" : "购买商店道具",
+                "reasonText" : "请先到商店"
+              }, {
+                "actionType" : "SHOP_REFRESH",
+                "available" : false,
+                "reason" : "请先到商店",
+                "actionTypeText" : "刷新商店",
+                "reasonText" : "请先到商店"
+              }, {
+                "actionType" : "SHOP_SELL_ITEM",
+                "available" : false,
+                "reason" : "请先到商店",
+                "actionTypeText" : "出售道具",
+                "reasonText" : "请先到商店"
+              }, {
+                "actionType" : "STAFF_GAP_MOVE",
+                "available" : false,
+                "reason" : "本回合未选择仍装备的法杖魔法行动点",
+                "actionTypeText" : "STAFF_GAP_MOVE",
+                "reasonText" : "本回合未选择仍装备的法杖魔法行动点"
+              }, {
+                "actionType" : "SUBMIT_QUEST",
+                "available" : false,
+                "reason" : "没有当前可提交的已达成任务",
+                "actionTypeText" : "提交任务结算",
+                "reasonText" : "没有当前可提交的已达成任务"
+              }, {
+                "actionType" : "SUBMIT_QUEST_ITEM",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "提交任务道具",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "UNEQUIP_ITEM",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "收回装备",
+                "reasonText" : null
+              }, {
+                "actionType" : "USE_CHARACTER_SKILL",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "使用角色技能",
+                "reasonText" : null
+              }, {
+                "actionType" : "USE_ITEM",
+                "available" : false,
+                "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+                "actionTypeText" : "使用道具",
+                "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+              }, {
+                "actionType" : "USE_RAILWAY",
+                "available" : false,
+                "reason" : "当前位置没有合法铁路目标",
+                "actionTypeText" : "使用铁路",
+                "reasonText" : "当前位置没有合法铁路目标"
+              }, {
+                "actionType" : "WORK",
+                "available" : false,
+                "reason" : "当前位置不是打工点",
+                "actionTypeText" : "打工",
+                "reasonText" : "当前位置不是打工点"
+              } ],
+              "characterSkillsVersion" : 1,
+              "characterSkills" : [ {
+                "skillEffectId" : "CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY",
+                "skillName" : "魔法把戏",
+                "sourceType" : "CHARACTER",
+                "sourceId" : 107,
+                "activationType" : "ACTIVE",
+                "actionType" : "USE_CHARACTER_SKILL",
+                "canExecute" : true,
+                "unavailableReasonCode" : null,
+                "unavailableReason" : null,
+                "maxUses" : 1,
+                "used" : 0,
+                "remainingUses" : 1,
+                "targets" : [ {
+                  "effectiveCategory" : "工具",
+                  "gameItemCardId" : 155,
+                  "location" : "EQUIPPED",
+                  "itemId" : 1018,
+                  "playerItemId" : 1
+                } ],
+                "categories" : [ "乐器", "书籍", "工具", "服装", "杂物", "法器", "载具", "食品" ]
+              } ],
+              "itemState" : {
+                "freeShopRefreshes" : 0,
+                "loadCapacity" : 3,
+                "partnerSlotsUsed" : 0,
+                "staffGapEnabled" : false,
+                "trailers" : [ ]
+              },
+              "staffGapTargets" : [ ],
+              "pendingCheck" : null,
+              "finalResult" : null,
+              "publicOperationVersion" : 2,
+              "publicOperationTransport" : "POLLING",
+              "publicOperation" : {
+                "gameId" : 4,
+                "operationSeq" : 0,
+                "cursor" : "4:0"
+              }
+            },
+            "gameStatusText" : "游戏中"
+          },
+          "questCheck" : null,
+          "questUpdates" : [ ],
+          "resultType" : "EQUIP_ITEM",
+          "resultTypeText" : "装备成功",
+          "shopBuy" : null,
+          "shopRefresh" : null,
+          "work" : null
+        },
+        "errorCode" : null,
+        "msg" : "success"
+      },
+      "viewerPlayerId" : 7
+    },
+    "eligibility" : {
+      "method" : "GET",
+      "path" : "/api/v1/games/4/player-view",
+      "requestBody" : null,
+      "httpStatus" : 200,
+      "response" : {
+        "code" : 1,
+        "data" : {
+          "gameId" : 4,
+          "mapConfigId" : 1,
+          "gameStatus" : "RUNNING",
+          "currentRound" : 1,
+          "currentTurnUserId" : 7,
+          "currentTurnSeq" : 1,
+          "stateVersion" : 2,
+          "winnerUserId" : null,
+          "players" : [ {
+            "activeItemEffects" : [ ],
+            "characterSkillEffectId" : "CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY",
+            "characterSkillName" : "魔法把戏",
+            "characterSkillText" : "将一个道具的种类改变为任意种类（一局一次）",
+            "coins" : 3,
+            "currentCellCode" : "A10",
+            "currentCellId" : 100010,
+            "currentCellName" : "市政厅",
+            "currentCellNameText" : "市政厅",
+            "currentSocialPoints" : 2,
+            "currentSpeedPoints" : 2,
+            "effectiveAttributes" : {
+              "strength" : 5,
+              "speed" : 2,
+              "social" : 2,
+              "charm" : 2,
+              "magic" : 3,
+              "mind" : 2
+            },
+            "equivalentPrestige" : 0,
+            "initialCharacterCode" : "INITIAL_TURBID_STAR",
+            "initialCharacterId" : 107,
+            "initialCharacterName" : "浊星",
+            "initialCharacterTitle" : "落榜生",
+            "isConnected" : 1,
+            "nickname" : "取样甲",
+            "playerId" : 7,
+            "prestige" : 0,
+            "turnOrder" : 1,
+            "userId" : 7
+          }, {
+            "activeItemEffects" : [ ],
+            "characterSkillEffectId" : "CHARACTER_YE_LING_EXTRA_TURN_PENDING",
+            "characterSkillName" : "通宵",
+            "characterSkillText" : "获得一个额外回合（一局一次）",
+            "coins" : 3,
+            "currentCellCode" : "A10",
+            "currentCellId" : 100010,
+            "currentCellName" : "市政厅",
+            "currentCellNameText" : "市政厅",
+            "currentSocialPoints" : 0,
+            "currentSpeedPoints" : 0,
+            "effectiveAttributes" : {
+              "strength" : 2,
+              "speed" : 3,
+              "social" : 2,
+              "charm" : 2,
+              "magic" : 3,
+              "mind" : 2
+            },
+            "equivalentPrestige" : 0,
+            "initialCharacterCode" : "INITIAL_YE_LING",
+            "initialCharacterId" : 109,
+            "initialCharacterName" : "夜灵",
+            "initialCharacterTitle" : "夜骐",
+            "isConnected" : 1,
+            "nickname" : "取样乙",
+            "playerId" : 8,
+            "prestige" : 0,
+            "turnOrder" : 2,
+            "userId" : 8
+          } ],
+          "engineState" : {
+            "engineVersion" : "EVENT_V2",
+            "batchId" : "CORE_9_PUBLIC_SHOP",
+            "connectionPolicy" : {
+              "heartbeatSeconds" : 5,
+              "reconnectWaitSeconds" : 10,
+              "initialGraceSeconds" : 45,
+              "timeoutSeconds" : 15
+            },
+            "movementRulesVersion" : 2,
+            "questSubmissionVersion" : 1,
+            "partnerRecruitmentVersion" : 1,
+            "serverDiceVersion" : 1,
+            "phase" : "MIDDLE",
+            "phaseCursor" : 0,
+            "personalTurnNo" : 1,
+            "isExtraTurn" : false,
+            "pausedReason" : null,
+            "currentPlayerId" : 7,
+            "personalTurns" : [ {
+              "personalTurnNo" : 1,
+              "playerId" : 7
+            }, {
+              "personalTurnNo" : 0,
+              "playerId" : 8
+            } ],
+            "publicShop" : {
+              "cellId" : null,
+              "cellName" : "公共商店",
+              "refreshSocialCost" : 2,
+              "shelfSize" : 3,
+              "items" : [ {
+                "shelfSlotId" : 10,
+                "itemId" : 1017,
+                "itemName" : "药剂",
+                "itemType" : "CONSUMABLE",
+                "itemCategory" : "法器",
+                "buyPrice" : 2,
+                "sellPrice" : 1,
+                "description" : "使用后你的团队所有面板数值+1持续两回合",
+                "itemTag" : null,
+                "itemTypeText" : "消耗品"
+              }, {
+                "shelfSlotId" : 11,
+                "itemId" : 1004,
+                "itemName" : "纸杯蛋糕",
+                "itemType" : "CONSUMABLE",
+                "itemCategory" : "食品",
+                "buyPrice" : 1,
+                "sellPrice" : 0,
+                "description" : "使用后此回合团队社交+2",
+                "itemTag" : null,
+                "itemTypeText" : "消耗品"
+              }, {
+                "shelfSlotId" : 12,
+                "itemId" : 1015,
+                "itemName" : "拖车",
+                "itemType" : "EQUIPMENT",
+                "itemCategory" : "载具",
+                "buyPrice" : 3,
+                "sellPrice" : 2,
+                "description" : "装备后负重+2，如果你没有伙伴，每回合开始前，可选择将任意移动点和负重相互转换",
+                "itemTag" : "无伙伴",
+                "itemTypeText" : "装备"
+              } ],
+              "reservedItems" : [ ],
+              "cellNameText" : "公共商店",
+              "freeRefreshes" : 0,
+              "inventoryGameId" : 4,
+              "inventoryScope" : "GAME",
+              "stateVersion" : 2
+            },
+            "shops" : [ {
+              "cellId" : null,
+              "cellName" : "公共商店",
+              "refreshSocialCost" : 2,
+              "shelfSize" : 3,
+              "items" : [ {
+                "shelfSlotId" : 10,
+                "itemId" : 1017,
+                "itemName" : "药剂",
+                "itemType" : "CONSUMABLE",
+                "itemCategory" : "法器",
+                "buyPrice" : 2,
+                "sellPrice" : 1,
+                "description" : "使用后你的团队所有面板数值+1持续两回合",
+                "itemTag" : null,
+                "itemTypeText" : "消耗品"
+              }, {
+                "shelfSlotId" : 11,
+                "itemId" : 1004,
+                "itemName" : "纸杯蛋糕",
+                "itemType" : "CONSUMABLE",
+                "itemCategory" : "食品",
+                "buyPrice" : 1,
+                "sellPrice" : 0,
+                "description" : "使用后此回合团队社交+2",
+                "itemTag" : null,
+                "itemTypeText" : "消耗品"
+              }, {
+                "shelfSlotId" : 12,
+                "itemId" : 1015,
+                "itemName" : "拖车",
+                "itemType" : "EQUIPMENT",
+                "itemCategory" : "载具",
+                "buyPrice" : 3,
+                "sellPrice" : 2,
+                "description" : "装备后负重+2，如果你没有伙伴，每回合开始前，可选择将任意移动点和负重相互转换",
+                "itemTag" : "无伙伴",
+                "itemTypeText" : "装备"
+              } ],
+              "reservedItems" : [ ],
+              "cellNameText" : "公共商店",
+              "freeRefreshes" : 0,
+              "inventoryGameId" : 4,
+              "inventoryScope" : "GAME",
+              "stateVersion" : 2
+            } ],
+            "shopAccessPoints" : [ {
+              "cellId" : 100009,
+              "cellNameText" : "集市",
+              "cellName" : "集市"
+            }, {
+              "cellId" : 100062,
+              "cellNameText" : "水晶集市",
+              "cellName" : "水晶集市"
+            }, {
+              "cellId" : 100091,
+              "cellNameText" : "商业街",
+              "cellName" : "商业街"
+            }, {
+              "cellId" : 100127,
+              "cellNameText" : "彩虹瀑布镇",
+              "cellName" : "彩虹瀑布镇"
+            } ],
+            "pendingReward" : null,
+            "availableActions" : [ {
+              "actionType" : "ABANDON_QUEST",
+              "available" : false,
+              "reason" : "没有进行中的任务",
+              "actionTypeText" : "放弃任务",
+              "reasonText" : "没有进行中的任务"
+            }, {
+              "actionType" : "ACCEPT_QUEST",
+              "available" : true,
+              "reason" : null,
+              "actionTypeText" : "接取任务",
+              "reasonText" : null
+            }, {
+              "actionType" : "DISCARD_ITEM",
+              "available" : true,
+              "reason" : null,
+              "actionTypeText" : "弃置道具",
+              "reasonText" : null
+            }, {
+              "actionType" : "DISMISS_PARTNER",
+              "available" : false,
+              "reason" : "没有可遣散的伙伴",
+              "actionTypeText" : "遣散伙伴",
+              "reasonText" : "没有可遣散的伙伴"
+            }, {
+              "actionType" : "DRAW_PARTNER_OFFER",
+              "available" : false,
+              "reason" : "请先到招募点",
+              "actionTypeText" : "翻开伙伴候选",
+              "reasonText" : "请先到招募点"
+            }, {
+              "actionType" : "END_TURN",
+              "available" : true,
+              "reason" : null,
+              "actionTypeText" : "结束回合",
+              "reasonText" : null
+            }, {
+              "actionType" : "EQUIP_ITEM",
+              "available" : false,
+              "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+              "actionTypeText" : "装备道具",
+              "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+            }, {
+              "actionType" : "MOVE_ONE_STEP",
+              "available" : true,
+              "reason" : null,
+              "actionTypeText" : "移动",
+              "reasonText" : null
+            }, {
+              "actionType" : "PAY_QUEST_RESOURCE",
+              "available" : false,
+              "reason" : "没有进行中的任务",
+              "actionTypeText" : "支付任务资源",
+              "reasonText" : "没有进行中的任务"
+            }, {
+              "actionType" : "PLAY_ITEM",
+              "available" : false,
+              "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+              "actionTypeText" : "打出道具",
+              "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+            }, {
+              "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+              "available" : false,
+              "reason" : "没有进行中的任务",
+              "actionTypeText" : "满社交任务判定",
+              "reasonText" : "没有进行中的任务"
+            }, {
+              "actionType" : "QUEST_SOCIAL_CHECK",
+              "available" : false,
+              "reason" : "没有进行中的任务",
+              "actionTypeText" : "任务判定",
+              "reasonText" : "没有进行中的任务"
+            }, {
+              "actionType" : "RECRUIT_PARTNER",
+              "available" : false,
+              "reason" : "没有待领候选",
+              "actionTypeText" : "招募伙伴",
+              "reasonText" : "没有待领候选"
+            }, {
+              "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+              "available" : false,
+              "reason" : "没有待领候选",
+              "actionTypeText" : "从候选中招募伙伴",
+              "reasonText" : "没有待领候选"
+            }, {
+              "actionType" : "REFRESH_QUEST_OFFERS",
+              "available" : true,
+              "reason" : null,
+              "actionTypeText" : "刷新公共任务",
+              "reasonText" : null
+            }, {
+              "actionType" : "RESOLVE_TURN_START_EFFECT",
+              "available" : false,
+              "reason" : "没有待领候选",
+              "actionTypeText" : "处理回合开始效果",
+              "reasonText" : "没有待领候选"
+            }, {
+              "actionType" : "RESOURCE_EXCHANGE",
+              "available" : false,
+              "reason" : "请先到交换处",
+              "actionTypeText" : "资源交换",
+              "reasonText" : "请先到交换处"
+            }, {
+              "actionType" : "SHOP_BUY_ITEM",
+              "available" : false,
+              "reason" : "请先到商店",
+              "actionTypeText" : "购买商店道具",
+              "reasonText" : "请先到商店"
+            }, {
+              "actionType" : "SHOP_REFRESH",
+              "available" : false,
+              "reason" : "请先到商店",
+              "actionTypeText" : "刷新商店",
+              "reasonText" : "请先到商店"
+            }, {
+              "actionType" : "SHOP_SELL_ITEM",
+              "available" : false,
+              "reason" : "请先到商店",
+              "actionTypeText" : "出售道具",
+              "reasonText" : "请先到商店"
+            }, {
+              "actionType" : "STAFF_GAP_MOVE",
+              "available" : false,
+              "reason" : "本回合未选择仍装备的法杖魔法行动点",
+              "actionTypeText" : "STAFF_GAP_MOVE",
+              "reasonText" : "本回合未选择仍装备的法杖魔法行动点"
+            }, {
+              "actionType" : "SUBMIT_QUEST",
+              "available" : false,
+              "reason" : "没有当前可提交的已达成任务",
+              "actionTypeText" : "提交任务结算",
+              "reasonText" : "没有当前可提交的已达成任务"
+            }, {
+              "actionType" : "SUBMIT_QUEST_ITEM",
+              "available" : false,
+              "reason" : "没有进行中的任务",
+              "actionTypeText" : "提交任务道具",
+              "reasonText" : "没有进行中的任务"
+            }, {
+              "actionType" : "UNEQUIP_ITEM",
+              "available" : true,
+              "reason" : null,
+              "actionTypeText" : "收回装备",
+              "reasonText" : null
+            }, {
+              "actionType" : "USE_CHARACTER_SKILL",
+              "available" : true,
+              "reason" : null,
+              "actionTypeText" : "使用角色技能",
+              "reasonText" : null
+            }, {
+              "actionType" : "USE_ITEM",
+              "available" : false,
+              "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+              "actionTypeText" : "使用道具",
+              "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+            }, {
+              "actionType" : "USE_RAILWAY",
+              "available" : false,
+              "reason" : "当前位置没有合法铁路目标",
+              "actionTypeText" : "使用铁路",
+              "reasonText" : "当前位置没有合法铁路目标"
+            }, {
+              "actionType" : "WORK",
+              "available" : false,
+              "reason" : "当前位置不是打工点",
+              "actionTypeText" : "打工",
+              "reasonText" : "当前位置不是打工点"
+            } ],
+            "characterSkillsVersion" : 1,
+            "characterSkills" : [ {
+              "skillEffectId" : "CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY",
+              "skillName" : "魔法把戏",
+              "sourceType" : "CHARACTER",
+              "sourceId" : 107,
+              "activationType" : "ACTIVE",
+              "actionType" : "USE_CHARACTER_SKILL",
+              "canExecute" : true,
+              "unavailableReasonCode" : null,
+              "unavailableReason" : null,
+              "maxUses" : 1,
+              "used" : 0,
+              "remainingUses" : 1,
+              "targets" : [ {
+                "effectiveCategory" : "工具",
+                "gameItemCardId" : 155,
+                "location" : "EQUIPPED",
+                "itemId" : 1018,
+                "playerItemId" : 1
+              } ],
+              "categories" : [ "乐器", "书籍", "工具", "服装", "杂物", "法器", "载具", "食品" ]
+            } ],
+            "itemState" : {
+              "freeShopRefreshes" : 0,
+              "loadCapacity" : 3,
+              "partnerSlotsUsed" : 0,
+              "staffGapEnabled" : false,
+              "trailers" : [ ]
+            },
+            "staffGapTargets" : [ ],
+            "pendingCheck" : null,
+            "finalResult" : null,
+            "publicOperationVersion" : 2,
+            "publicOperationTransport" : "POLLING",
+            "publicOperation" : {
+              "gameId" : 4,
+              "operationSeq" : 0,
+              "cursor" : "4:0"
+            }
+          },
+          "gameStatusText" : "游戏中"
+        },
+        "errorCode" : null,
+        "msg" : "success"
+      },
+      "viewerPlayerId" : 7
+    },
+    "categoryChanged" : {
+      "method" : "POST",
+      "path" : "/api/v1/games/4/actions",
+      "requestBody" : {
+        "actionType" : "USE_CHARACTER_SKILL",
+        "requestId" : "7351367e-afe9-4ddd-ad78-75d532c8bba8",
+        "playerId" : 7,
+        "stateVersion" : 2,
+        "payload" : {
+          "skillEffectId" : "CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY",
+          "playerItemId" : 1,
+          "targetCategory" : "法器",
+          "originalCategory" : "工具"
+        }
+      },
+      "httpStatus" : 200,
+      "response" : {
+        "code" : 1,
+        "data" : {
+          "actionType" : "USE_CHARACTER_SKILL",
+          "actionTypeText" : "使用角色技能",
+          "animations" : [ ],
+          "bossProgress" : null,
+          "characterSkill" : {
+            "effectCode" : "CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY",
+            "playerItemId" : 1,
+            "originalCategory" : "工具",
+            "effectiveCategory" : "法器",
+            "expiresPersonalTurn" : 1,
+            "skillEffectId" : "CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY",
+            "skillName" : "魔法把戏",
+            "used" : 1,
+            "remainingUses" : 0
+          },
+          "deckDraws" : [ ],
+          "gameId" : 4,
+          "investigation" : null,
+          "itemOperation" : {
+            "freeShopRefreshes" : 0,
+            "loadCapacity" : 3,
+            "partnerSlotsUsed" : 0,
+            "staffGapEnabled" : false,
+            "trailers" : [ ],
+            "socialAfter" : 2,
+            "coinsAfter" : 3,
+            "pendingRewardsCreated" : [ ]
+          },
+          "itemSell" : null,
+          "itemUse" : null,
+          "logs" : [ "使用角色技能已完成。" ],
+          "movement" : null,
+          "newStateVersion" : 3,
+          "nextAvailableActions" : [ {
+            "actionType" : "ABANDON_QUEST",
+            "available" : false,
+            "reason" : "没有进行中的任务",
+            "actionTypeText" : "放弃任务",
+            "reasonText" : "没有进行中的任务"
+          }, {
+            "actionType" : "ACCEPT_QUEST",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "接取任务",
+            "reasonText" : null
+          }, {
+            "actionType" : "DISCARD_ITEM",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "弃置道具",
+            "reasonText" : null
+          }, {
+            "actionType" : "DISMISS_PARTNER",
+            "available" : false,
+            "reason" : "没有可遣散的伙伴",
+            "actionTypeText" : "遣散伙伴",
+            "reasonText" : "没有可遣散的伙伴"
+          }, {
+            "actionType" : "DRAW_PARTNER_OFFER",
+            "available" : false,
+            "reason" : "请先到招募点",
+            "actionTypeText" : "翻开伙伴候选",
+            "reasonText" : "请先到招募点"
+          }, {
+            "actionType" : "END_TURN",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "结束回合",
+            "reasonText" : null
+          }, {
+            "actionType" : "EQUIP_ITEM",
+            "available" : false,
+            "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+            "actionTypeText" : "装备道具",
+            "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+          }, {
+            "actionType" : "MOVE_ONE_STEP",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "移动",
+            "reasonText" : null
+          }, {
+            "actionType" : "PAY_QUEST_RESOURCE",
+            "available" : false,
+            "reason" : "没有进行中的任务",
+            "actionTypeText" : "支付任务资源",
+            "reasonText" : "没有进行中的任务"
+          }, {
+            "actionType" : "PLAY_ITEM",
+            "available" : false,
+            "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+            "actionTypeText" : "打出道具",
+            "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+          }, {
+            "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+            "available" : false,
+            "reason" : "没有进行中的任务",
+            "actionTypeText" : "满社交任务判定",
+            "reasonText" : "没有进行中的任务"
+          }, {
+            "actionType" : "QUEST_SOCIAL_CHECK",
+            "available" : false,
+            "reason" : "没有进行中的任务",
+            "actionTypeText" : "任务判定",
+            "reasonText" : "没有进行中的任务"
+          }, {
+            "actionType" : "RECRUIT_PARTNER",
+            "available" : false,
+            "reason" : "没有待领候选",
+            "actionTypeText" : "招募伙伴",
+            "reasonText" : "没有待领候选"
+          }, {
+            "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+            "available" : false,
+            "reason" : "没有待领候选",
+            "actionTypeText" : "从候选中招募伙伴",
+            "reasonText" : "没有待领候选"
+          }, {
+            "actionType" : "REFRESH_QUEST_OFFERS",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "刷新公共任务",
+            "reasonText" : null
+          }, {
+            "actionType" : "RESOLVE_TURN_START_EFFECT",
+            "available" : false,
+            "reason" : "没有待领候选",
+            "actionTypeText" : "处理回合开始效果",
+            "reasonText" : "没有待领候选"
+          }, {
+            "actionType" : "RESOURCE_EXCHANGE",
+            "available" : false,
+            "reason" : "请先到交换处",
+            "actionTypeText" : "资源交换",
+            "reasonText" : "请先到交换处"
+          }, {
+            "actionType" : "SHOP_BUY_ITEM",
+            "available" : false,
+            "reason" : "请先到商店",
+            "actionTypeText" : "购买商店道具",
+            "reasonText" : "请先到商店"
+          }, {
+            "actionType" : "SHOP_REFRESH",
+            "available" : false,
+            "reason" : "请先到商店",
+            "actionTypeText" : "刷新商店",
+            "reasonText" : "请先到商店"
+          }, {
+            "actionType" : "SHOP_SELL_ITEM",
+            "available" : false,
+            "reason" : "请先到商店",
+            "actionTypeText" : "出售道具",
+            "reasonText" : "请先到商店"
+          }, {
+            "actionType" : "STAFF_GAP_MOVE",
+            "available" : false,
+            "reason" : "本回合未选择仍装备的法杖魔法行动点",
+            "actionTypeText" : "STAFF_GAP_MOVE",
+            "reasonText" : "本回合未选择仍装备的法杖魔法行动点"
+          }, {
+            "actionType" : "SUBMIT_QUEST",
+            "available" : false,
+            "reason" : "没有当前可提交的已达成任务",
+            "actionTypeText" : "提交任务结算",
+            "reasonText" : "没有当前可提交的已达成任务"
+          }, {
+            "actionType" : "SUBMIT_QUEST_ITEM",
+            "available" : false,
+            "reason" : "没有进行中的任务",
+            "actionTypeText" : "提交任务道具",
+            "reasonText" : "没有进行中的任务"
+          }, {
+            "actionType" : "UNEQUIP_ITEM",
+            "available" : true,
+            "reason" : null,
+            "actionTypeText" : "收回装备",
+            "reasonText" : null
+          }, {
+            "actionType" : "USE_CHARACTER_SKILL",
+            "available" : false,
+            "reason" : "本局技能次数已用完",
+            "actionTypeText" : "使用角色技能",
+            "reasonText" : "本局技能次数已用完"
+          }, {
+            "actionType" : "USE_ITEM",
+            "available" : false,
+            "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+            "actionTypeText" : "使用道具",
+            "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+          }, {
+            "actionType" : "USE_RAILWAY",
+            "available" : false,
+            "reason" : "当前位置没有合法铁路目标",
+            "actionTypeText" : "使用铁路",
+            "reasonText" : "当前位置没有合法铁路目标"
+          }, {
+            "actionType" : "WORK",
+            "available" : false,
+            "reason" : "当前位置不是打工点",
+            "actionTypeText" : "打工",
+            "reasonText" : "当前位置不是打工点"
+          } ],
+          "oldStateVersion" : 2,
+          "partnerOffer" : null,
+          "partnerRecruit" : null,
+          "pendingCheck" : null,
+          "playerFacingLogs" : [ "使用角色技能已完成" ],
+          "playerFacingMessage" : "你使用了角色技能。",
+          "playerViewState" : {
+            "gameId" : 4,
+            "mapConfigId" : 1,
+            "gameStatus" : "RUNNING",
+            "currentRound" : 1,
+            "currentTurnUserId" : 7,
+            "currentTurnSeq" : 1,
+            "stateVersion" : 3,
+            "winnerUserId" : null,
+            "players" : [ {
+              "activeItemEffects" : [ ],
+              "characterSkillEffectId" : "CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY",
+              "characterSkillName" : "魔法把戏",
+              "characterSkillText" : "将一个道具的种类改变为任意种类（一局一次）",
+              "coins" : 3,
+              "currentCellCode" : "A10",
+              "currentCellId" : 100010,
+              "currentCellName" : "市政厅",
+              "currentCellNameText" : "市政厅",
+              "currentSocialPoints" : 2,
+              "currentSpeedPoints" : 2,
+              "effectiveAttributes" : {
+                "strength" : 5,
+                "speed" : 2,
+                "social" : 2,
+                "charm" : 2,
+                "magic" : 3,
+                "mind" : 2
+              },
+              "equivalentPrestige" : 0,
+              "initialCharacterCode" : "INITIAL_TURBID_STAR",
+              "initialCharacterId" : 107,
+              "initialCharacterName" : "浊星",
+              "initialCharacterTitle" : "落榜生",
+              "isConnected" : 1,
+              "nickname" : "取样甲",
+              "playerId" : 7,
+              "prestige" : 0,
+              "turnOrder" : 1,
+              "userId" : 7
+            }, {
+              "activeItemEffects" : [ ],
+              "characterSkillEffectId" : "CHARACTER_YE_LING_EXTRA_TURN_PENDING",
+              "characterSkillName" : "通宵",
+              "characterSkillText" : "获得一个额外回合（一局一次）",
+              "coins" : 3,
+              "currentCellCode" : "A10",
+              "currentCellId" : 100010,
+              "currentCellName" : "市政厅",
+              "currentCellNameText" : "市政厅",
+              "currentSocialPoints" : 0,
+              "currentSpeedPoints" : 0,
+              "effectiveAttributes" : {
+                "strength" : 2,
+                "speed" : 3,
+                "social" : 2,
+                "charm" : 2,
+                "magic" : 3,
+                "mind" : 2
+              },
+              "equivalentPrestige" : 0,
+              "initialCharacterCode" : "INITIAL_YE_LING",
+              "initialCharacterId" : 109,
+              "initialCharacterName" : "夜灵",
+              "initialCharacterTitle" : "夜骐",
+              "isConnected" : 1,
+              "nickname" : "取样乙",
+              "playerId" : 8,
+              "prestige" : 0,
+              "turnOrder" : 2,
+              "userId" : 8
+            } ],
+            "engineState" : {
+              "engineVersion" : "EVENT_V2",
+              "batchId" : "CORE_9_PUBLIC_SHOP",
+              "connectionPolicy" : {
+                "heartbeatSeconds" : 5,
+                "reconnectWaitSeconds" : 10,
+                "initialGraceSeconds" : 45,
+                "timeoutSeconds" : 15
+              },
+              "movementRulesVersion" : 2,
+              "questSubmissionVersion" : 1,
+              "partnerRecruitmentVersion" : 1,
+              "serverDiceVersion" : 1,
+              "phase" : "MIDDLE",
+              "phaseCursor" : 0,
+              "personalTurnNo" : 1,
+              "isExtraTurn" : false,
+              "pausedReason" : null,
+              "currentPlayerId" : 7,
+              "personalTurns" : [ {
+                "personalTurnNo" : 1,
+                "playerId" : 7
+              }, {
+                "personalTurnNo" : 0,
+                "playerId" : 8
+              } ],
+              "publicShop" : {
+                "cellId" : null,
+                "cellName" : "公共商店",
+                "refreshSocialCost" : 2,
+                "shelfSize" : 3,
+                "items" : [ {
+                  "shelfSlotId" : 10,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 11,
+                  "itemId" : 1004,
+                  "itemName" : "纸杯蛋糕",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "食品",
+                  "buyPrice" : 1,
+                  "sellPrice" : 0,
+                  "description" : "使用后此回合团队社交+2",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 12,
+                  "itemId" : 1015,
+                  "itemName" : "拖车",
+                  "itemType" : "EQUIPMENT",
+                  "itemCategory" : "载具",
+                  "buyPrice" : 3,
+                  "sellPrice" : 2,
+                  "description" : "装备后负重+2，如果你没有伙伴，每回合开始前，可选择将任意移动点和负重相互转换",
+                  "itemTag" : "无伙伴",
+                  "itemTypeText" : "装备"
+                } ],
+                "reservedItems" : [ ],
+                "cellNameText" : "公共商店",
+                "freeRefreshes" : 0,
+                "inventoryGameId" : 4,
+                "inventoryScope" : "GAME",
+                "stateVersion" : 3
+              },
+              "shops" : [ {
+                "cellId" : null,
+                "cellName" : "公共商店",
+                "refreshSocialCost" : 2,
+                "shelfSize" : 3,
+                "items" : [ {
+                  "shelfSlotId" : 10,
+                  "itemId" : 1017,
+                  "itemName" : "药剂",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "法器",
+                  "buyPrice" : 2,
+                  "sellPrice" : 1,
+                  "description" : "使用后你的团队所有面板数值+1持续两回合",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 11,
+                  "itemId" : 1004,
+                  "itemName" : "纸杯蛋糕",
+                  "itemType" : "CONSUMABLE",
+                  "itemCategory" : "食品",
+                  "buyPrice" : 1,
+                  "sellPrice" : 0,
+                  "description" : "使用后此回合团队社交+2",
+                  "itemTag" : null,
+                  "itemTypeText" : "消耗品"
+                }, {
+                  "shelfSlotId" : 12,
+                  "itemId" : 1015,
+                  "itemName" : "拖车",
+                  "itemType" : "EQUIPMENT",
+                  "itemCategory" : "载具",
+                  "buyPrice" : 3,
+                  "sellPrice" : 2,
+                  "description" : "装备后负重+2，如果你没有伙伴，每回合开始前，可选择将任意移动点和负重相互转换",
+                  "itemTag" : "无伙伴",
+                  "itemTypeText" : "装备"
+                } ],
+                "reservedItems" : [ ],
+                "cellNameText" : "公共商店",
+                "freeRefreshes" : 0,
+                "inventoryGameId" : 4,
+                "inventoryScope" : "GAME",
+                "stateVersion" : 3
+              } ],
+              "shopAccessPoints" : [ {
+                "cellId" : 100009,
+                "cellNameText" : "集市",
+                "cellName" : "集市"
+              }, {
+                "cellId" : 100062,
+                "cellNameText" : "水晶集市",
+                "cellName" : "水晶集市"
+              }, {
+                "cellId" : 100091,
+                "cellNameText" : "商业街",
+                "cellName" : "商业街"
+              }, {
+                "cellId" : 100127,
+                "cellNameText" : "彩虹瀑布镇",
+                "cellName" : "彩虹瀑布镇"
+              } ],
+              "pendingReward" : null,
+              "availableActions" : [ {
+                "actionType" : "ABANDON_QUEST",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "放弃任务",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "ACCEPT_QUEST",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "接取任务",
+                "reasonText" : null
+              }, {
+                "actionType" : "DISCARD_ITEM",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "弃置道具",
+                "reasonText" : null
+              }, {
+                "actionType" : "DISMISS_PARTNER",
+                "available" : false,
+                "reason" : "没有可遣散的伙伴",
+                "actionTypeText" : "遣散伙伴",
+                "reasonText" : "没有可遣散的伙伴"
+              }, {
+                "actionType" : "DRAW_PARTNER_OFFER",
+                "available" : false,
+                "reason" : "请先到招募点",
+                "actionTypeText" : "翻开伙伴候选",
+                "reasonText" : "请先到招募点"
+              }, {
+                "actionType" : "END_TURN",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "结束回合",
+                "reasonText" : null
+              }, {
+                "actionType" : "EQUIP_ITEM",
+                "available" : false,
+                "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+                "actionTypeText" : "装备道具",
+                "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+              }, {
+                "actionType" : "MOVE_ONE_STEP",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "移动",
+                "reasonText" : null
+              }, {
+                "actionType" : "PAY_QUEST_RESOURCE",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "支付任务资源",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "PLAY_ITEM",
+                "available" : false,
+                "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+                "actionTypeText" : "打出道具",
+                "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+              }, {
+                "actionType" : "QUEST_FULL_SOCIAL_CHECK",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "满社交任务判定",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "QUEST_SOCIAL_CHECK",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "任务判定",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "RECRUIT_PARTNER",
+                "available" : false,
+                "reason" : "没有待领候选",
+                "actionTypeText" : "招募伙伴",
+                "reasonText" : "没有待领候选"
+              }, {
+                "actionType" : "RECRUIT_PARTNER_FROM_OFFER",
+                "available" : false,
+                "reason" : "没有待领候选",
+                "actionTypeText" : "从候选中招募伙伴",
+                "reasonText" : "没有待领候选"
+              }, {
+                "actionType" : "REFRESH_QUEST_OFFERS",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "刷新公共任务",
+                "reasonText" : null
+              }, {
+                "actionType" : "RESOLVE_TURN_START_EFFECT",
+                "available" : false,
+                "reason" : "没有待领候选",
+                "actionTypeText" : "处理回合开始效果",
+                "reasonText" : "没有待领候选"
+              }, {
+                "actionType" : "RESOURCE_EXCHANGE",
+                "available" : false,
+                "reason" : "请先到交换处",
+                "actionTypeText" : "资源交换",
+                "reasonText" : "请先到交换处"
+              }, {
+                "actionType" : "SHOP_BUY_ITEM",
+                "available" : false,
+                "reason" : "请先到商店",
+                "actionTypeText" : "购买商店道具",
+                "reasonText" : "请先到商店"
+              }, {
+                "actionType" : "SHOP_REFRESH",
+                "available" : false,
+                "reason" : "请先到商店",
+                "actionTypeText" : "刷新商店",
+                "reasonText" : "请先到商店"
+              }, {
+                "actionType" : "SHOP_SELL_ITEM",
+                "available" : false,
+                "reason" : "请先到商店",
+                "actionTypeText" : "出售道具",
+                "reasonText" : "请先到商店"
+              }, {
+                "actionType" : "STAFF_GAP_MOVE",
+                "available" : false,
+                "reason" : "本回合未选择仍装备的法杖魔法行动点",
+                "actionTypeText" : "STAFF_GAP_MOVE",
+                "reasonText" : "本回合未选择仍装备的法杖魔法行动点"
+              }, {
+                "actionType" : "SUBMIT_QUEST",
+                "available" : false,
+                "reason" : "没有当前可提交的已达成任务",
+                "actionTypeText" : "提交任务结算",
+                "reasonText" : "没有当前可提交的已达成任务"
+              }, {
+                "actionType" : "SUBMIT_QUEST_ITEM",
+                "available" : false,
+                "reason" : "没有进行中的任务",
+                "actionTypeText" : "提交任务道具",
+                "reasonText" : "没有进行中的任务"
+              }, {
+                "actionType" : "UNEQUIP_ITEM",
+                "available" : true,
+                "reason" : null,
+                "actionTypeText" : "收回装备",
+                "reasonText" : null
+              }, {
+                "actionType" : "USE_CHARACTER_SKILL",
+                "available" : false,
+                "reason" : "本局技能次数已用完",
+                "actionTypeText" : "使用角色技能",
+                "reasonText" : "本局技能次数已用完"
+              }, {
+                "actionType" : "USE_ITEM",
+                "available" : false,
+                "reason" : "没有可使用或装备的对应手牌；奖杯仅出售触发",
+                "actionTypeText" : "使用道具",
+                "reasonText" : "没有可使用或装备的对应手牌；奖杯仅出售触发"
+              }, {
+                "actionType" : "USE_RAILWAY",
+                "available" : false,
+                "reason" : "当前位置没有合法铁路目标",
+                "actionTypeText" : "使用铁路",
+                "reasonText" : "当前位置没有合法铁路目标"
+              }, {
+                "actionType" : "WORK",
+                "available" : false,
+                "reason" : "当前位置不是打工点",
+                "actionTypeText" : "打工",
+                "reasonText" : "当前位置不是打工点"
+              } ],
+              "characterSkillsVersion" : 1,
+              "characterSkills" : [ {
+                "skillEffectId" : "CHARACTER_TURBID_STAR_CHANGE_ITEM_CATEGORY",
+                "skillName" : "魔法把戏",
+                "sourceType" : "CHARACTER",
+                "sourceId" : 107,
+                "activationType" : "ACTIVE",
+                "actionType" : "USE_CHARACTER_SKILL",
+                "canExecute" : false,
+                "unavailableReasonCode" : "SKILL_USES_EXHAUSTED",
+                "unavailableReason" : "本局技能次数已用完",
+                "maxUses" : 1,
+                "used" : 1,
+                "remainingUses" : 0,
+                "targets" : [ {
+                  "effectiveCategory" : "法器",
+                  "gameItemCardId" : 155,
+                  "location" : "EQUIPPED",
+                  "itemId" : 1018,
+                  "playerItemId" : 1
+                } ],
+                "categories" : [ "乐器", "书籍", "工具", "服装", "杂物", "法器", "载具", "食品" ]
+              } ],
+              "itemState" : {
+                "freeShopRefreshes" : 0,
+                "loadCapacity" : 3,
+                "partnerSlotsUsed" : 0,
+                "staffGapEnabled" : false,
+                "trailers" : [ ]
+              },
+              "staffGapTargets" : [ ],
+              "pendingCheck" : null,
+              "finalResult" : null,
+              "publicOperationVersion" : 2,
+              "publicOperationTransport" : "POLLING",
+              "publicOperation" : {
+                "gameId" : 4,
+                "operationSeq" : 0,
+                "cursor" : "4:0"
+              }
+            },
+            "gameStatusText" : "游戏中"
+          },
+          "questCheck" : null,
+          "questUpdates" : [ ],
+          "resultType" : "USE_CHARACTER_SKILL",
+          "resultTypeText" : "角色技能已生效",
+          "shopBuy" : null,
+          "shopRefresh" : null,
+          "work" : null
+        },
+        "errorCode" : null,
+        "msg" : "success"
+      },
+      "viewerPlayerId" : 7
+    },
+    "itemsAfter" : {
+      "method" : "GET",
+      "path" : "/api/v1/games/4/items?playerId=7",
+      "requestBody" : null,
+      "httpStatus" : 200,
+      "response" : {
+        "code" : 1,
+        "data" : {
+          "gameId" : 4,
+          "items" : [ {
+            "playerItemId" : 1,
+            "itemId" : 1018,
+            "itemName" : "马蹄铁",
+            "itemType" : "EQUIPMENT",
+            "itemCategory" : "法器",
+            "buyPrice" : 2,
+            "sellPrice" : 1,
+            "description" : "装备后团队力量+2",
+            "itemTag" : null,
+            "location" : "EQUIPPED",
+            "createdAt" : null,
+            "itemTypeText" : "装备",
+            "locationText" : "装备栏"
+          } ],
+          "pendingChoices" : [ ],
+          "playerId" : 7,
+          "totalCount" : 1
+        },
+        "errorCode" : null,
+        "msg" : "success"
+      },
+      "viewerPlayerId" : 7
+    }
+  },
+  "status" : "COMPLETE"
+}

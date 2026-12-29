@@ -1,0 +1,195 @@
+{
+  "environment": "ISOLATED_H2_REAL_LOOPBACK_HTTP",
+  "date": "2026-12-12",
+  "tests": {
+    "total": 25,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "httpRecords": 19,
+  "files": [
+    {
+      "name": "appleModesReplayAndSkipExpiryRawHttp.json",
+      "sha256": "50b1515cf3168bb5e53eba8209fed927b778a4246869ca30986d35b0b8d4967b",
+      "samples": [
+        {
+          "name": "selfOnly",
+          "method": "POST",
+          "path": "/api/v1/games/2/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "throwOnly",
+          "method": "POST",
+          "path": "/api/v1/games/2/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "throwReplay",
+          "method": "POST",
+          "path": "/api/v1/games/2/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "pendingSkip",
+          "method": "GET",
+          "path": "/api/v1/games/2/player-view",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "normalEndSkipsTargetOnce",
+          "method": "POST",
+          "path": "/api/v1/games/2/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "skipCleared",
+          "method": "GET",
+          "path": "/api/v1/games/2/player-view",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        }
+      ]
+    },
+    {
+      "name": "machineHandEffectAndActiveCapacityRejectionRawHttp.json",
+      "sha256": "451649bbf70cbdfeb4d03655dab5399495753f8676c599cb5a3103d6d7d749d1",
+      "samples": [
+        {
+          "name": "equipMachine",
+          "method": "POST",
+          "path": "/api/v1/games/1/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "equipReplay",
+          "method": "POST",
+          "path": "/api/v1/games/1/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "handEffects",
+          "method": "GET",
+          "path": "/api/v1/games/1/items?playerId=1",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "activeOverloadRejected",
+          "method": "POST",
+          "path": "/api/v1/games/1/actions",
+          "httpStatus": 200,
+          "code": 0,
+          "errorCode": "GAME_REWARD_CAPACITY"
+        },
+        {
+          "name": "afterRejection",
+          "method": "GET",
+          "path": "/api/v1/games/1/player-view",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        }
+      ]
+    },
+    {
+      "name": "paperReadyTransferNewRuntimeAndClaimRawHttp.json",
+      "sha256": "b016e0d0333d7bda2b34929bc769cb6826ee066ed0f71f6e97014e21bbaae1c0",
+      "samples": [
+        {
+          "name": "acceptOriginalTask",
+          "method": "POST",
+          "path": "/api/v1/games/3/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "originalTaskReady",
+          "method": "POST",
+          "path": "/api/v1/games/3/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "ownerEnd",
+          "method": "POST",
+          "path": "/api/v1/games/3/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "paperTargets",
+          "method": "GET",
+          "path": "/api/v1/games/3/player-view",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "transferReadyTask",
+          "method": "POST",
+          "path": "/api/v1/games/3/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "transferReplay",
+          "method": "POST",
+          "path": "/api/v1/games/3/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "claimZeroProgressNewInstance",
+          "method": "POST",
+          "path": "/api/v1/games/3/actions",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        },
+        {
+          "name": "newTaskState",
+          "method": "GET",
+          "path": "/api/v1/games/3/quests?playerId=6",
+          "httpStatus": 200,
+          "code": 1,
+          "errorCode": null
+        }
+      ]
+    },
+    {
+      "name": "delivery-final.log",
+      "sha256": "9a6f01d199c417247a85a2c87e0661129ad164c55b4d39edb67e992acadf4700"
+    },
+    {
+      "name": "process-check.json",
+      "sha256": "49042e3a41f9344667dffd0f9560b9164f03784b8f41673a42e2796af5dfadd2"
+    },
+    {
+      "name": "template-preflight.json",
+      "sha256": "b61a4a6d72d7e871850c03c16578dc20d11a773efe9df44610d13a0cd41bbf24"
+    }
+  ]
+}

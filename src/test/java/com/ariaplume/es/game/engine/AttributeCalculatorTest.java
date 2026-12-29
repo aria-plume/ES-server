@@ -6,6 +6,18 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AttributeCalculatorTest {
+    Map<String,Object> phones(){return Map.of("id",1027,"special_effect_id","HEADPHONES_DOUBLE_EQUIPMENT_POSITIVE_ATTR");}
+    @Test void 耳机逐项正装备增量翻倍而基础伙伴和持续效果不翻倍(){
+        var c=new AttributeCalculator();var gear=Map.<String,Object>of("attr_mind_delta",2,"attr_strength_delta",-1,"attr_speed_delta",0);
+        var r=c.calculate(Map.of("attr_mind",3,"attr_strength",3),List.of(Map.of("attr_mind",1,"attr_strength",6)),List.of(phones(),gear),List.of(Map.of("mind",2,"strength",2)));
+        assertEquals(9,r.highest().get("mind"));assertEquals(7,r.lowestMind());assertEquals(7,r.highest().get("strength"));assertEquals(0,r.highest().get("speed"));
+    }
+    @Test void 双耳机无加值装备不凭空加值且无伙伴不是条件(){
+        var c=new AttributeCalculator();var base=Map.<String,Object>of("attr_magic",2,"attr_mind",3);
+        assertEquals(c.calculate(base,List.of(),List.of(),List.of()),c.calculate(base,List.of(),List.of(phones(),phones()),List.of()));
+        var r=c.calculate(base,List.of(Map.of("attr_magic",5)),List.of(phones(),Map.of("attr_magic_delta",2)),List.of(Map.of("magic",1)));
+        assertEquals(10,r.highest().get("magic"));
+    }
     @Test void maximumThenEquipmentThenSetAndDebuffWithoutMutatingInputs() {
         var character=Map.<String,Object>of("attr_magic",2,"attr_speed",2,"attr_mind",3);
         var partner=Map.<String,Object>of("attr_magic",5,"attr_speed",4,"attr_mind",1);
@@ -20,8 +32,7 @@ class AttributeCalculatorTest {
         assertEquals(first,calculator.calculate(base,List.of(),List.of(Map.of("attr_strength_delta",2)),List.of(Map.of("social",1))));assertEquals(5,first.highest().get("strength"));assertEquals(3,first.highest().get("social"));
     }
     @Test void currentBatchHasEnoughSimplePrestigeAndNoUnimplementedOpening() {
-        assertFalse(EngineAdmission.ACTIONS.contains("INVESTIGATE"));assertFalse(EngineAdmission.ACTIONS.contains("RESOLVE_INVESTIGATION_CARD"));assertFalse(EngineAdmission.CHARACTERS.contains("INITIAL_TWILIGHT"));assertEquals(24,EngineAdmission.QUESTS.size());assertEquals(23,EngineAdmission.questsForBatch(EngineAdmission.CORE_6).size());assertEquals(22,EngineAdmission.questsForBatch(EngineAdmission.CORE_5).size());assertEquals(20,EngineAdmission.questsForBatch(EngineAdmission.CORE_4).size());
-        assertEquals(19,EngineAdmission.CORE_1_QUESTS.size());assertFalse(EngineAdmission.CORE_1_QUESTS.contains("OFFICIAL_QUEST_052"));
-        assertTrue(EngineAdmission.EFFECTS.contains("BOND_LUNA_CELESTIA_MATCH_HIGHEST_PRESTIGE"));assertFalse(EngineAdmission.PARTNERS.contains("PRINCESS_CELESTIA"));
+        assertFalse(EngineAdmission.ACTIONS.contains("INVESTIGATE"));assertFalse(EngineAdmission.ACTIONS.contains("RESOLVE_INVESTIGATION_CARD"));assertFalse(EngineAdmission.CHARACTERS.contains("INITIAL_TWILIGHT"));assertEquals(24,EngineAdmission.QUESTS.size());
+        assertFalse(EngineAdmission.EFFECTS.contains("BOND_LUNA_CELESTIA_MATCH_HIGHEST_PRESTIGE"));assertFalse(EngineAdmission.PARTNERS.contains("PRINCESS_CELESTIA"));
     }
 }

@@ -50,6 +50,9 @@ public class GameEventTypes {
     public static final String ITEM_UNEQUIPPED = "ITEM_UNEQUIPPED";
     public static final String ITEM_DISCARDED = "ITEM_DISCARDED";
     public static final String CHECK_CANCELLED = "CHECK_CANCELLED";
+    public static final String FOREST_MOVE_PREPARED = "FOREST_MOVE_PREPARED";
+    public static final String FOREST_DIRECTION_ROLLED = "FOREST_DIRECTION_ROLLED";
+    public static final String FOREST_MOVE_RESOLVED = "FOREST_MOVE_RESOLVED";
     public static final String PARTNER_RECRUITED = "PARTNER_RECRUITED";
     public static final String PARTNER_DISMISSED = "PARTNER_DISMISSED";
     public static final String PARTNER_OFFER_REVEALED = "PARTNER_OFFER_REVEALED";

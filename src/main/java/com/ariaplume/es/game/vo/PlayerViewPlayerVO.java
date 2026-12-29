@@ -26,6 +26,11 @@ public class PlayerViewPlayerVO {
     private Integer currentSocialPoints;
     private Integer isConnected;
     private EffectiveAttributesVO effectiveAttributes;
+    private Integer highestMind;
+    private Integer lowestMind;
+    public Integer getHighestMind(){return highestMind;}
+    public Integer getLowestMind(){return lowestMind;}
+    public void setMindValues(int highest,int lowest){highestMind=highest;lowestMind=lowest;}
     private java.util.List<ItemAttributeEffectVO> activeItemEffects = java.util.List.of();
     public java.util.List<ItemAttributeEffectVO> getActiveItemEffects(){return activeItemEffects;}
     public void setActiveItemEffects(java.util.List<ItemAttributeEffectVO> effects){activeItemEffects=java.util.List.copyOf(effects);}

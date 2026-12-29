@@ -3,6 +3,9 @@ package com.ariaplume.es.partner.vo;
 import com.ariaplume.es.common.localization.ChineseTextMapper;
 
 public class PlayerPartnerVO {
+    private java.util.Map<String,Object> identity;
+    public java.util.Map<String,Object> getIdentity(){return identity;}
+    public void setIdentity(java.util.Map<String,Object> value){identity=value;}
 
     private Long playerPartnerId;
     private Long partnerId;
@@ -23,6 +26,14 @@ public class PlayerPartnerVO {
     private String bondSkill;
     private String status;
     private String statusText;
+    private java.util.List<java.util.Map<String,Object>> skills=java.util.List.of();
+    public java.util.List<java.util.Map<String,Object>> getSkills(){return skills;}
+    public void setSkills(java.util.List<java.util.Map<String,Object>> value){skills=value;}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private PartnerDismissalAvailabilityVO dismissal;
+
+    public PartnerDismissalAvailabilityVO getDismissal(){return dismissal;}
+    public void setDismissal(PartnerDismissalAvailabilityVO dismissal){this.dismissal=dismissal;}
 
     public PlayerPartnerVO(Long playerPartnerId,
                            Long partnerId,

@@ -1,0 +1,10 @@
+# 经济任务组接线（本地未审核）
+
+1. 统一接入 EconomyReviewService implements ReviewModule，key=economy；在本人 START 的伙伴阶段仅调用一次 start(long game,long player)，在角色开始选择之后、其他可能入队的伙伴逻辑之前；如果对局已结束则立即停止本阶段和后续模块。暮光用 TeamReviewService.m6Present(long game) + 原 EngineSettlement.finishGameImmediately；无畏用原 QUEST / DARING_DO 可放弃队首，无需新分发。石灰一次声望走原 BondLifecycleService。
+2. 斯派克、小呆、萍琪派均复用 USE_PARTNER_SKILL，不加路由。请保留 PartnerActiveEffect 和 PartnerPassiveEffect 同 effectId 可并存（萍琪派）。PartnerAdmissionRules：石灰 + 萍琪派为 ONCE；无畏、暮光胜利的组合以自身为门槛交本组在 START 校验其余条件（建议 allOf=[自身]，ONCE）；镇长、斯派克、小呆及起司双方是 CONTINUOUS；苹果家族三卡同效同组，沿用大麦。身份组负责婆婆家族标识、小呆/无畏/石灰非伙伴身份。
+3. EngineAttributes.detail 的 MEMBER_ATTRIBUTES 请支持 values={memberId, deltas:{}, set:{speed:4}}，set 覆盖缺项（暮光速度原为横杠；婆婆社交同为定值）；若其他组统一了不同键请告知。
+4. PendingBusinessHandlers.candidateExecutionReason 中替换所需社交点硬编码 2 请改调 PartnerRosterService.dismissalCost(long game,long player) 返回 int。若有额外招募参数白名单请放行可选的 prestigeToCoins（替代的声望点数，整数）；PendingService.resolve 非招募或放弃时按 playerItemIds 同样禁传。招募条件依赖本局副本 admitted 和 runtime_enabled，请核心按真实模板逐条放行。折合声望统一 PartnerRosterService.equivalentPrestige：五个调查伙伴按当前持有各 4，原 RESOLVED 不再重复计伙伴，其他宝藏沿旧规则，和煦光流按通常招募价。
+5. 任务容量统一 EngineQuests.questLimit(long game,long player) / hasCapacity；请将其他文件中固定上限 2 的提示/判断改动态。新动作参数见本组文档。无需额外 fact 回调或新表。
+6. 任务组：本组调用 PartnerQuestReviewService.hasCapacity、validateAttempt（checkTarget）、recruitPrestige（所有减免之后、苹果杰克前），071 领取跳过容量。任务组可用 EngineQuests.questLimit 获取动态上限，不能反调 hasCapacity。身份组：已提供 PartnerRosterService.dismissForSkill(long game,long player,long instance,String source)；星光禁用挡主动/换人/技能遣散，强制整理仍可执行。已核对核心登记的萍琪派 capacityBonus=3，由身份唯一提供，不再额外注册。
+7. 已见 PartnerRecruitment.acquire 普通招募与 SOCIAL_CHECK 的 PASSED 分支调用 rules.intercept。命中后原玩家无入队实例；infiltrationPrestige=true 已正常退回选中实卡，owner_player_id 为空，未创建领取；false 同一实卡转反派 FIFO。两者仅由 recruitmentIntercepted 消耗密选，前者仅在那里加 4 声望。开发1号请统一识别两种结果：PendingBusinessHandlers.intercepted 仅退其余候选、提示不可声称必定拿卡；EngineActionViews 对 TRANSFERRED 必须跳过原玩家入队查询；额外判定回执不得说原玩家招募成功。REVIEW_PARTNER_GRANT 的 source_id 是实卡 id，无 offer。
+8. 已核对 PartnerSkillHandler.active 取 c.skill().partner_id，PartnerPresentations.effect 支持借技和复制的实际来源，本组招募、镇长奖励均复用该投影。

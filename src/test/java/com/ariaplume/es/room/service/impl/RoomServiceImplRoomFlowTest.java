@@ -59,6 +59,7 @@ class RoomServiceImplRoomFlowTest {
     @Mock private RoomGameLifecycleService roomGameLifecycleService;
     @Mock private ActiveRoomMembershipService activeRoomMembershipService;
 
+    @Mock private com.ariaplume.es.game.engine.turn.EngineSettlement engineSettlement;
     private RoomServiceImpl roomService;
 
     @BeforeEach
@@ -71,7 +72,8 @@ class RoomServiceImplRoomFlowTest {
                 characterConfigMapper,
                 gameSessionMapper,
                 roomGameLifecycleService,
-                activeRoomMembershipService
+                activeRoomMembershipService,
+                engineSettlement
         );
     }
 

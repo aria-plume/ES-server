@@ -18,4 +18,4 @@ mybatis:
 
 app:
   security:
-    token-secret: ${APP_TOKEN_SECRET:change-this-before-running}
+    token-secret: ${APP_TOKEN_SECRET}

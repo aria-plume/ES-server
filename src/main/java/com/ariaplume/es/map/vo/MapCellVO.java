@@ -16,6 +16,20 @@ public class MapCellVO {
     private Integer q;
     private Integer r;
     private List<String> interactionTags;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Integer costSpeed;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Integer costCoins;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Boolean requiresRoll;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String railwayFareSource;
+    public String getRailwayFareSource(){return railwayFareSource;}
+    public void setRailwayFareSource(String source){railwayFareSource=source;}
+    public Integer getCostSpeed(){return costSpeed;}
+    public Integer getCostCoins(){return costCoins;}
+    public Boolean getRequiresRoll(){return requiresRoll;}
+    public void setMovementCosts(int speed,int coins,boolean roll){costSpeed=speed;costCoins=coins;requiresRoll=roll;}
 
     public MapCellVO() {
     }

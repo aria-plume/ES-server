@@ -17,7 +17,7 @@ public final class EngineSweetieRules {
             copy.put("rules",Map.of("chainPerPersonalTurn",1,"freeRerolls",1,"paidRerolls",1,"paidSocialCost",1,"successRestriction",false,"timeoutSeconds",120));
         } else if(BOND.equals(s(copy,"effect_id"))) {
             copy.put("required_partners",List.of("APPLE_BLOOM","SCOOTALOO","SWEETIE_BELLE"));copy.put("reward_prestige",8);
-            copy.put("runtime_enabled",false);copy.put("unavailable_reason","DEPENDENCY_NOT_ADMITTED");
+            copy.remove("unavailable_reason");
         }
         return copy;
     }

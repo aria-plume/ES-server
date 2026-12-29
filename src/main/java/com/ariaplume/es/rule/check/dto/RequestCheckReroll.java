@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Min;
 
-// 授权请求不接收骰点；玩家只在最终确认时上传最新结果。
+// 授权请求不接收骰点；新协议由服务端再次出点，旧协议仍只上传最终结果。
 public record RequestCheckReroll(@NotBlank String requestId, @NotNull Long stateVersion,
                                  @NotNull @Min(0) @tools.jackson.databind.annotation.JsonDeserialize(using=CheckIntegerDeserializer.Authorization.class) Integer authorizationRound) {
     @com.fasterxml.jackson.annotation.JsonAnySetter

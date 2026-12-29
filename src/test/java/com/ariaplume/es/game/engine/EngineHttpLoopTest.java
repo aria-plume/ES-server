@@ -18,6 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 // 真 HTTP：数据库仅由夹具建立。注册后直至胜利和再开局，所有游玩操作只走接口。
 class EngineHttpLoopTest {
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy com.ariaplume.es.game.engine.resource.EngineInventory inventory;
+
     @TestConfiguration static class Database {
         static DataSource source;
         @Bean @Primary DataSource engineHttpDataSource(){return source;}
@@ -53,8 +55,10 @@ class EngineHttpLoopTest {
             var map=map(call("GET","/api/v1/games/"+game+"/map",a,null));cells=list(map.get("cells"));edges=list(map.get("edges"));
             assertEquals("IN_GAME",s(map(call("GET","/api/v1/me/active-session",a,null)),"phase"));
             for(String id:List.of(Long.toString(game),"+"+game,"%2B"+game)) {
-                var blocked=exchange("GET","/api/v1/games/"+id+"/bosses",a,null);
-                assertEquals("GAME_RESOURCE_NOT_ADMITTED",s(blocked,"errorCode"));
+                // 反派查询已接现行引擎；正号路由仍须通过同一身份边界。
+                var bosses=exchange("GET","/api/v1/games/"+id+"/bosses",a,null);
+                assertEquals(1,n(bosses,"code"));
+                assertTrue(Boolean.TRUE.equals(map(bosses.get("data")).get("initialized")));
                 var anonymous=exchange("GET","/api/v1/games/"+id+"/bosses",null,null);
                 assertEquals("AUTH_REQUIRED",s(anonymous,"errorCode"));
             }
@@ -75,7 +79,10 @@ class EngineHttpLoopTest {
                 if(waiting instanceof Map<?,?>) {
                     var check=map(waiting);
                     if(!restartedCheck){context.close();launch();var restored=map(call("GET","/api/v1/games/"+game+"/checks/pending",actor,null));assertEquals(check.get("checkId"),restored.get("checkId"));assertEquals(check.get("expiresAt"),restored.get("expiresAt"));restartedCheck=true;}
-                    var rollBody=Map.of("requestId",UUID.randomUUID().toString(),"stateVersion",n(check,"stateVersion"),"authorizationRound",n(check,"authorizationRound"),"dice",6);String path="/api/v1/games/"+game+"/checks/"+n(check,"checkId")+"/roll";
+                    // 新卡可产生服务端权威判定，机器人必须按实例协议确认，不能提交客户端骰点。
+                    boolean serverDice="SERVER_DICE_V1".equals(s(check,"diceProtocol"));
+                    if(serverDice && check.get("currentRoll")==null){call("POST","/api/v1/games/"+game+"/checks/"+n(check,"checkId")+"/draw",actor,Map.of("requestId",UUID.randomUUID().toString(),"stateVersion",n(check,"stateVersion"),"authorizationRound",n(check,"authorizationRound")));continue;}
+                    var rollBody=new LinkedHashMap<String,Object>();rollBody.put("requestId",UUID.randomUUID().toString());rollBody.put("stateVersion",n(check,"stateVersion"));rollBody.put("authorizationRound",n(check,"authorizationRound"));if(!serverDice)rollBody.put("dice",6);String path="/api/v1/games/"+game+"/checks/"+n(check,"checkId")+(serverDice?"/confirm":"/roll");
                     var first=call("POST",path,actor,rollBody);assertEquals(json(first),json(call("POST",path,actor,rollBody)));continue;
                 }
                 if(n(player,"userId")==b.user()){support(player);continue;}
@@ -92,6 +99,7 @@ class EngineHttpLoopTest {
                     act(a,"ACCEPT_QUEST",Map.of("questId",n(offers.get(0),"questId")));continue;
                 }
                 var q=quests.get(0);String trigger=s(q,"triggerType");
+                if("READY_TO_SUBMIT".equals(s(q,"status"))){act(a,"SUBMIT_QUEST",Map.of("playerQuestId",n(q,"playerQuestId")));continue;}
                 if("RECRUIT_PARTNER".equals(trigger) || "ARRIVE_QUEST_POINT_WITH_PARTNER".equals(trigger)) {
                     var owned=list(map(call("GET","/api/v1/games/"+game+"/partners?playerId="+n(player,"playerId"),a,null)).get("partners"));
                     if(owned.isEmpty()){recruit(player);continue;}
@@ -115,8 +123,10 @@ class EngineHttpLoopTest {
                     case "SUBMIT_ITEM" -> {var item=inventory.stream().filter(i->q.get("requiredItemCategory")==null || Objects.equals(q.get("requiredItemCategory"),i.get("itemCategory"))).findFirst().orElseThrow();act(a,"SUBMIT_QUEST_ITEM",Map.of("questId",n(q,"questId"),"playerItemId",n(item,"playerItemId")));}
                     case "PAY_RESOURCE" -> act(a,"PAY_QUEST_RESOURCE",Map.of("questId",n(q,"questId")));
                     case "SOCIAL_CHECK","FULL_SOCIAL_CHECK" -> {
-                        int cost="FULL_SOCIAL_CHECK".equals(trigger)?(int)n(map(player.get("effectiveAttributes")),"social"):(int)n(q,"requiredSocialCost");
-                        if(n(player,"currentSocialPoints")<cost || (trigger.equals("FULL_SOCIAL_CHECK") && n(player,"currentSocialPoints")!=cost)){act(a,"END_TURN",Map.of());continue;}
+                        if("FULL_SOCIAL_CHECK".equals(trigger)){
+                            var eligibility=map(call("GET","/api/v1/games/"+game+"/checks/preview?actionType=QUEST_FULL_SOCIAL_CHECK&questId="+n(q,"questId")+"&playerQuestId="+n(q,"playerQuestId"),a,null));
+                            if(!Boolean.TRUE.equals(eligibility.get("canStart")) && !"ATTRIBUTE_REQUIRED".equals(s(eligibility,"unavailableReasonCode"))){act(a,"END_TURN",Map.of());continue;}
+                        }else if(n(player,"currentSocialPoints")<n(q,"requiredSocialCost")){act(a,"END_TURN",Map.of());continue;}
                         // 多目标客户端必须排除已成功属性，不能始终重复当前最高属性。
                         var candidates=q.get("checkAttributes") instanceof List<?> ? list(q.get("checkAttributes")).stream().filter(v->Boolean.TRUE.equals(v.get("eligible"))).map(v->s(v,"attributeType")).toList():Arrays.asList(s(q,"checkAttributeTypes").split(","));
                         assertFalse(candidates.isEmpty(),"进行中判定任务没有可选择的属性目标");
@@ -176,6 +186,8 @@ class EngineHttpLoopTest {
     private void resolve(Agent actor,Map<String,Object> reward,Map<String,Object> player) throws Exception {
         var candidates=list(reward.get("candidates"));
         if(!Boolean.TRUE.equals(reward.get("canResolve"))){actor=actor==a?b:a;reward=map(map(view(actor).get("engineState")).get("pendingReward"));candidates=list(reward.get("candidates"));}
+        // 整局机器人保留原任务路线，新增可选装备控制由专项验证，此处合法选择跳过。
+        if(Set.of("STAFF_START","TRAILER_START","STORYBOOK_TRIGGER","TELESCOPE").contains(s(reward,"kind"))){act(actor,"RESOLVE_TURN_START_EFFECT",Map.of("rewardId",n(reward,"rewardId"),"abandon",true));return;}
         if(reward.get("unavailableReason")!=null){act(actor,"RESOLVE_TURN_START_EFFECT",Map.of("rewardId",n(reward,"rewardId"),"abandon",true));return;}
         var selected=candidates.get(0);int condition=1;
         if("PARTNER".equals(s(reward,"kind"))) {
@@ -208,7 +220,7 @@ class EngineHttpLoopTest {
         if(n(player,"currentSocialPoints")<1){act(a,"END_TURN",Map.of());return;}
         var owned=inventory(a,n(player,"playerId"));
         if(owned.size()>=3) {
-            var consumable=owned.stream().filter(i->"CONSUMABLE".equals(s(i,"itemType")) && "HAND".equals(s(i,"location"))).findFirst().orElse(null);
+            var consumable=owned.stream().filter(i->"CONSUMABLE".equals(s(i,"itemType")) && "HAND".equals(s(i,"location")) && !Set.of(1023L,1030L).contains(n(i,"itemId"))).findFirst().orElse(null);
             if(consumable!=null){act(a,"PLAY_ITEM",Map.of("playerItemId",n(consumable,"playerItemId")));return;}
             boolean discard=list(map(view(a).get("engineState")).get("availableActions")).stream().anyMatch(x->"DISCARD_ITEM".equals(s(x,"actionType")) && Boolean.TRUE.equals(x.get("available")));
             if(discard)act(a,"DISCARD_ITEM",Map.of("playerItemId",n(owned.get(0),"playerItemId")));else act(a,"END_TURN",Map.of());return;
@@ -231,9 +243,14 @@ class EngineHttpLoopTest {
         long from=n(player,"currentCellId");if(from==target)return true;if(n(player,"currentSpeedPoints")<1){act(agent,"END_TURN",Map.of());return false;}
         var previous=new HashMap<Long,Long>();var queue=new ArrayDeque<Long>();queue.add(from);previous.put(from,from);
         while(!queue.isEmpty() && !previous.containsKey(target)){long current=queue.remove();for(long neighbor:neighbors(current))if(!previous.containsKey(neighbor)){previous.put(neighbor,current);queue.add(neighbor);}}
-        assertTrue(previous.containsKey(target),"普通道路不可达目标 "+target);long next=target;while(previous.get(next)!=from)next=previous.get(next);act(agent,"MOVE_ONE_STEP",Map.of("targetCellId",next));return false;
+        assertTrue(previous.containsKey(target),"原基础通行条件下不可达目标 "+target);long next=target;while(previous.get(next)!=from)next=previous.get(next);
+        long destination=next;
+        var legal=list(call("GET","/api/v1/games/"+game+"/players/"+n(player,"playerId")+"/movable-cells",agent,null));
+        assertTrue(legal.stream().anyMatch(c->n(c,"cellId")==destination),"本次计划目标必须由服务端确认可移动");
+        act(agent,"MOVE_ONE_STEP",Map.of("targetCellId",next));return false;
     }
-    private List<Long> neighbors(long cell){var out=new ArrayList<Long>();for(var e:edges)if("NORMAL".equals(s(e,"edgeType")) && Boolean.TRUE.equals(e.get("passable")) && Boolean.TRUE.equals(e.get("admitted"))){if(n(e,"fromCellId")==cell)out.add(n(e,"toCellId"));if(n(e,"toCellId")==cell)out.add(n(e,"fromCellId"));}return out;}
+    // 公共地图没有道路准入；仅规划基础通路，实际下一步必须再查询服务端合法目标。
+    private List<Long> neighbors(long cell){var out=new ArrayList<Long>();for(var e:edges)if(Boolean.TRUE.equals(e.get("passable")) && !"EVERFREE".equalsIgnoreCase(Objects.toString(e.get("requiredAbility"),"").trim())){if(n(e,"fromCellId")==cell)out.add(n(e,"toCellId"));if(n(e,"toCellId")==cell)out.add(n(e,"fromCellId"));}return out;}
     private long tagCell(String tag){return n(cells.stream().filter(c->((List<?>)c.get("interactionTags")).contains(tag)).findFirst().orElseThrow(()->new AssertionError("缺少测试地点 "+tag)),"cellId");}
     private Object call(String method,String path,Agent agent,Object body) throws Exception {
         heartbeatIfDue();

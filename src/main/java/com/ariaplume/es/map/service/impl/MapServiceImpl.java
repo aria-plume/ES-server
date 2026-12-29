@@ -29,8 +29,6 @@ import java.util.Set;
 
 @Service
 public class MapServiceImpl implements MapService {
-    @org.springframework.beans.factory.annotation.Autowired
-    private com.ariaplume.es.game.engine.EngineQueries engineQueries;
 
     private static final Logger log = LoggerFactory.getLogger(MapServiceImpl.class);
     private static final Long MAIN_MAP_ID = 1L;
@@ -63,7 +61,6 @@ public class MapServiceImpl implements MapService {
 
     @Override
     public MapResponse getGameMap(Long gameId) {
-        if(engineQueries!=null)return engineQueries.map(gameId);
         GameSession gameSession = gameSessionMapper.selectById(gameId);
 
         if (gameSession == null) {
@@ -79,7 +76,6 @@ public class MapServiceImpl implements MapService {
 
     @Override
     public CellDetailResponse getCellDetail(Long gameId, Long cellId, String authorizationHeader) {
-        if(engineQueries!=null){engineQueries.authorize(gameId,authorizationHeader);return engineQueries.cellDetail(gameId,cellId);}
         Long currentUserId = currentUserProvider.getCurrentUserId(authorizationHeader);
 
         GameSession gameSession = gameSessionMapper.selectById(gameId);
@@ -117,7 +113,8 @@ public class MapServiceImpl implements MapService {
         );
     }
 
-    private MapResponse buildMapResponse(Long mapId) {
+    @Override
+    public MapResponse buildMapResponse(Long mapId) {
         List<MapCell> cells;
         List<MapEdge> edges;
         try {

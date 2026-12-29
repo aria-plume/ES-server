@@ -17,17 +17,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 // 确定性牌序只发生于隔离开局初始化；注册之后所有进度、支付及生效均走真实 HTTP。
 class EngineActiveDiceHttpTest {
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy com.ariaplume.es.game.engine.action.PartnerRosterService roster;
+
     @TestConfiguration static class Database {
         static DataSource source;
         @Bean @Primary DataSource diceHttpDataSource(){return source;}
         @Bean @Primary EngineDecks diceHttpDecks(EngineStore store,EngineFacts facts){return new EngineDecks(store,facts){
             @Override public void initialize(long game){
                 super.initialize(game);
-                store.jdbc().update("DELETE FROM shop_shelf WHERE game_id=?",game);store.jdbc().update("UPDATE game_item_card SET card_status='DECK',shop_shelf_id=NULL WHERE game_id=? AND card_status='SHELF'",game);
-                int slot=0;for(long item:List.of(1017L,1017L,1013L)){long card=n(store.one("SELECT id FROM game_item_card WHERE game_id=? AND item_id=? AND card_status='DECK' ORDER BY id LIMIT 1",game,item),"id");long shelf=store.insert("INSERT INTO shop_shelf(game_id,cell_id,slot_no,item_id,item_card_id) VALUES(?,90000102,?,?,?)",game,++slot,item,card);store.changed("UPDATE game_item_card SET card_status='SHELF',shop_shelf_id=? WHERE id=?",shelf,card);}
-                store.jdbc().update("DELETE FROM player_quest_offer WHERE game_id=?",game);store.jdbc().update("UPDATE game_quest_deck SET status='DECK',deck_position=deck_position+10 WHERE game_id=?",game);
-                int position=0;for(String code:List.of("OFFICIAL_QUEST_013","OFFICIAL_QUEST_016","OFFICIAL_QUEST_046"))store.jdbc().update("UPDATE game_quest_deck SET deck_position=? WHERE game_id=? AND quest_id=(SELECT source_id FROM game_copy_quest WHERE game_id=? AND logical_code=?)",position++,game,game,code);
-                replenishQuests(game);
+                EngineTestDatabase.orderPartners(store,game,"SWEETIE_BELLE");
+                EngineTestDatabase.shopFixture(store,game,List.of(1017L,1017L,1013L));
+                EngineTestDatabase.orderQuestCodes(store,this,game,List.of("OFFICIAL_QUEST_013","OFFICIAL_QUEST_016","OFFICIAL_QUEST_046"));
             }
         };}
     }
@@ -40,21 +40,39 @@ class EngineActiveDiceHttpTest {
             c.call("POST","/api/v1/rooms/"+c.room+"/join",c.b,Map.of());c.call("POST","/api/v1/rooms/"+c.room+"/ready",c.b,Map.of());c.call("POST","/api/v1/rooms/"+c.room+"/start-character-selection",c.a,Map.of());
             c.call("POST","/api/v1/rooms/"+c.room+"/select-character",c.a,Map.of("selectedCharacterId",105));c.call("POST","/api/v1/rooms/"+c.room+"/select-character",c.b,Map.of("selectedCharacterId",109));
             long until=System.nanoTime()+Duration.ofSeconds(45).toNanos();while(c.game==0 && System.nanoTime()<until){var r=map(c.call("GET","/api/v1/rooms/"+c.room,c.a,null));if(r.get("currentGameId") instanceof Number id)c.game=id.longValue();else Thread.sleep(150);}assertTrue(c.game>0);
-            for(var p:list(c.view().get("players")))c.players.put(n(p,"userId"),n(p,"playerId"));c.hero=c.players.get(c.a.user());c.live=true;c.heartbeat();c.ownTurn();assertEquals(0,n(c.own(),"prestige"));assertEquals(0,n(c.own(),"coins"));
+            for(var p:list(c.view().get("players")))c.players.put(n(p,"userId"),n(p,"playerId"));c.hero=c.players.get(c.a.user());c.live=true;c.heartbeat();c.ownTurn();assertEquals(0,n(c.own(),"prestige"));assertEquals(3,n(c.own(),"coins"));
             long q13=accept("OFFICIAL_QUEST_013");go(90000107);social(2);var q=prepare("QUEST_SOCIAL_CHECK",Map.of("questId",q13,"attributeType","SOCIAL"));
-            var denied=c.exchange("POST",path(q,"reroll"),c.a,authorization(q));assertEquals("CHECK_REROLL_UNAVAILABLE",s(denied,"errorCode"));confirm(q,6);assertEquals(2,n(c.own(),"prestige"));
-            go(90000101);long q16=accept("OFFICIAL_QUEST_016");go(90000103);go(90000109);social(2);confirm(prepare("QUEST_SOCIAL_CHECK",Map.of("questId",q16,"attributeType","MAGIC")),6);abandonReward();assertEquals(5,n(c.own(),"prestige"));
-            go(90000103);go(90000104);for(int i=0;i<2;i++){social(2);var work=prepare("WORK",Map.of("attributeType","MAGIC"));long coins=n(c.own(),"coins");assertEquals(coins,n(c.own(),"coins"));confirm(work,6);}assertEquals(4,n(c.own(),"coins"));
+            var denied=c.exchange("POST",path(q,"reroll"),c.a,authorization(q));assertEquals("CHECK_REROLL_UNAVAILABLE",s(denied,"errorCode"));confirm(q,6);claim(q13);assertEquals(2,n(c.own(),"prestige"));
+            go(90000101);long q16=accept("OFFICIAL_QUEST_016");go(90000103);go(90000109);social(2);confirm(prepare("QUEST_SOCIAL_CHECK",Map.of("questId",q16,"attributeType","MAGIC")),6);claim(q16);abandonReward();assertEquals(5,n(c.own(),"prestige"));
+            go(90000103);go(90000104);for(int i=0;i<2;i++){social(2);var work=prepare("WORK",Map.of("attributeType","MAGIC"));long coins=n(c.own(),"coins");assertEquals(coins,n(c.own(),"coins"));confirm(work,6);}assertEquals(7,n(c.own(),"coins"));
             go(90000103);social(2);var recruit=prepare("DRAW_PARTNER_OFFER",Map.of());assertNull(map(c.view().get("engineState")).get("pendingReward"));confirm(recruit,6);
             var reward=map(map(c.view().get("engineState")).get("pendingReward"));var sweetie=list(reward.get("candidates")).stream().filter(x->"SWEETIE_BELLE".equals(s(map(x.get("configuration")),"partner_code"))).findFirst().orElseThrow();
-            var conditions=list(sweetie.get("recruitConditions"));assertEquals(2,conditions.size());assertEquals(false,conditions.get(1).get("runtime_enabled"));
-            c.action("RECRUIT_PARTNER_FROM_OFFER",Map.of("rewardId",n(reward,"rewardId"),"cardId",n(sweetie,"cardId"),"conditionIndex",1));assertEquals(1,n(c.own(),"prestige"));
+            var conditions=list(sweetie.get("recruitConditions"));assertEquals(2,conditions.size());assertEquals(true,conditions.get(1).get("runtime_enabled"));
+            assertEquals(true,conditions.get(0).get("canExecute"));assertEquals(false,conditions.get(1).get("canExecute"));
+            assertEquals("NO_ELIGIBLE_ITEM",s(conditions.get(1),"unavailableReasonCode"));evidence.put("recruitConditions",conditions);
+            var receipt=c.action("RECRUIT_PARTNER_FROM_OFFER",Map.of("rewardId",n(reward,"rewardId"),"cardId",n(sweetie,"cardId"),"conditionIndex",1));
+            assertEquals(4,n(map(map(map(receipt.get("partnerRecruit")).get("payment")).get("cost")),"prestige"));assertEquals(1,n(c.own(),"prestige"));
             var partners=list(map(c.call("GET","/api/v1/games/"+c.game+"/partners?playerId="+c.hero,c.a,null)).get("partners"));assertEquals("PENDING_ACTIVE",s(partners.get(0),"status"));
-            c.end();c.ownTurn();partners=list(map(c.call("GET","/api/v1/games/"+c.game+"/partners?playerId="+c.hero,c.a,null)).get("partners"));assertEquals("ACTIVE",s(partners.get(0),"status"));
+            var endRequest=c.body("END_TURN",Map.of());String actionsPath="/api/v1/games/"+c.game+"/actions";
+            var ended=map(c.call("POST",actionsPath,c.a,endRequest));
+            assertEquals(c.players.get(c.b.user()).longValue(),n(map(map(ended.get("playerViewState")).get("engineState")),"currentPlayerId"));
+            partners=list(map(c.call("GET","/api/v1/games/"+c.game+"/partners?playerId="+c.hero,c.a,null)).get("partners"));
+            assertEquals("ACTIVE",s(partners.get(0),"status"));evidence.put("partnerActiveBeforeNextOwnTurn",partners.get(0));
+            stop();launch();
+            partners=list(map(c.call("GET","/api/v1/games/"+c.game+"/partners?playerId="+c.hero,c.a,null)).get("partners"));
+            assertEquals("ACTIVE",s(partners.get(0),"status"));assertEquals(json(ended),json(c.call("POST",actionsPath,c.a,endRequest)));
+            evidence.put("partnerActiveAfterRestartAndReplay",partners.get(0));c.ownTurn();
             go(90000101);go(90000102);social(2);long potion1=c.buyPotion(),potion2=c.buyPotion();go(90000101);long q46=accept("OFFICIAL_QUEST_046");go(90000104);c.action("USE_ITEM",Map.of("playerItemId",potion1));c.end();c.ownTurn();
             assertEquals(3,n(c.own(),"currentSocialPoints"));var work=prepare("WORK",Map.of("attributeType","MAGIC"));evidence.put("workPreparation",work);var workFinal=chain(work,true);evidence.put("workFinal",workFinal);assertTrue(n(c.own(),"coins")>=2);c.action("USE_ITEM",Map.of("playerItemId",potion2));
             c.end();c.ownTurn();go(90000105);go(90000115);social(3);var task=prepare("QUEST_SOCIAL_CHECK",Map.of("questId",q46,"attributeType","CHARM"));evidence.put("questPreparation",task);evidence.put("questFinal",chain(task,false));
             c.end();c.ownTurn();go(90000106);go(90000101);go(90000103);social(2);var offered=prepare("DRAW_PARTNER_OFFER",Map.of());evidence.put("recruitPreparation",offered);evidence.put("recruitFinal",chain(offered,false));abandonReward();
+            social(2);var roster=map(c.call("GET","/api/v1/games/"+c.game+"/partners?playerId="+c.hero,c.a,null));
+            assertEquals(true,map(roster.get("dismissal")).get("canExecute"));
+            long instance=n(list(roster.get("partners")).get(0),"playerPartnerId"),socialBefore=n(c.own(),"currentSocialPoints");
+            var dismissal=c.body("DISMISS_PARTNER",Map.of("playerPartnerId",instance));
+            var dismissed=map(c.call("POST",actionsPath,c.a,dismissal));
+            assertEquals("DISMISSED",s(map(dismissed.get("partnerDismissal")),"status"));assertEquals(socialBefore-2,n(c.own(),"currentSocialPoints"));
+            assertEquals(json(dismissed),json(c.call("POST",actionsPath,c.a,dismissal)));evidence.put("partnerDismissal",dismissed);
             Thread.sleep(5100);c.heartbeat();assertTrue(c.heartbeats>=4);evidence.put("finalView",c.view());evidence.put("requests",c.calls);evidence.put("heartbeatRequests",c.heartbeats);evidence.put("databaseKind",kind);evidence.put("directRuntimeWrites",false);evidence.put("validIntermediateDiceSubmitted",false);evidence.put("invalidDicePayloadRejectionVerified",true);
             evidence.put("independentJvmStarts",processStarts);Files.createDirectories(Path.of("target/verification-active-dice"));Files.writeString(Path.of("target/verification-active-dice/http-"+kind.toLowerCase(Locale.ROOT)+".json"),json(evidence),StandardCharsets.UTF_8);
             System.out.println("主动投骰真实HTTP："+kind+"，请求="+c.calls+"，心跳="+c.heartbeats);
@@ -70,6 +88,7 @@ class EngineActiveDiceHttpTest {
         var paid=map(c.call("POST",path(free,"reroll"),c.a,authorization(free)));assertEquals(2,n(paid,"authorizationRound"));assertEquals(cost-1,n(c.own(),"currentSocialPoints"));assertEquals(false,paid.get("canReroll"));return confirm(paid,6);
     }
     long accept(String code) throws Exception{social(1);var offers=list(map(c.call("GET","/api/v1/games/"+c.game+"/quest-offers?playerId="+c.hero,c.a,null)).get("offers"));var q=offers.stream().filter(o->code.equals(s(o,"questCode"))).findFirst().orElseThrow();long id=n(q,"questId");c.action("ACCEPT_QUEST",Map.of("questId",id));return id;}
+    void claim(long quest)throws Exception{var q=list(map(c.call("GET","/api/v1/games/"+c.game+"/quests?playerId="+c.hero,c.a,null)).get("quests")).stream().filter(v->n(v,"questId")==quest).findFirst().orElseThrow();assertEquals("READY_TO_SUBMIT",s(q,"status"));c.action("SUBMIT_QUEST",Map.of("playerQuestId",n(q,"playerQuestId")));}
     Map<String,Object> prepare(String action,Map<String,Object> payload) throws Exception{var invalid=new LinkedHashMap<>(payload);invalid.put("dice",6);long before=n(c.view(),"stateVersion");assertEquals("PARAM_INVALID",s(c.exchange("POST","/api/v1/games/"+c.game+"/actions",c.a,c.body(action,invalid)),"errorCode"));assertEquals(before,n(c.view(),"stateVersion"));var result=map(c.call("POST","/api/v1/games/"+c.game+"/actions",c.a,c.body(action,payload)));assertEquals("CHECK_ROLL_PENDING",s(result,"resultType"));var pending=map(result.get("pendingCheck"));assertEquals("WAITING_ROLL",s(pending,"status"));return pending;}
     Map<String,Object> confirm(Map<String,Object> check,int dice) throws Exception{var body=new LinkedHashMap<>(authorization(check));body.put("dice",dice);var result=map(c.call("POST",path(check,"roll"),c.a,body));assertEquals("COMPLETED",s(map(result.get("pendingCheck")),"status"));assertEquals(json(result),json(c.call("POST",path(check,"roll"),c.a,body)));return result;}
     Map<String,Object> authorization(Map<String,Object> check){return Map.of("requestId",UUID.randomUUID().toString(),"stateVersion",n(check,"stateVersion"),"authorizationRound",n(check,"authorizationRound"));}

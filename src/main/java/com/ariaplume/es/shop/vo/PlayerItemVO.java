@@ -1,10 +1,24 @@
 package com.ariaplume.es.shop.vo;
 
 import com.ariaplume.es.common.localization.ChineseTextMapper;
+import com.ariaplume.es.game.engine.resource.EngineItemRules.SalePreview;
 
 import java.time.LocalDateTime;
 
 public class PlayerItemVO {
+    // 本人普通出售的基础报价，不代表当前可操作或已获得。
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private SalePreview salePreview;
+    public SalePreview getSalePreview(){return salePreview;}
+    public void setSalePreview(SalePreview value){salePreview=value;}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private java.util.Map<String,Object> useEligibility;
+    public void setUseEligibility(java.util.Map<String,Object> value){useEligibility=value;}
+    public java.util.Map<String,Object> getUseEligibility(){return useEligibility;}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private java.util.Map<String,Object> equipmentState;
+    public void setEquipmentState(java.util.Map<String,Object> state){equipmentState=state;}
+    public java.util.Map<String,Object> getEquipmentState(){return equipmentState;}
 
     private Long playerItemId;
     private Long itemId;

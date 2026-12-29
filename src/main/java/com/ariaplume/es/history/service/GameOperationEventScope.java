@@ -2,7 +2,6 @@ package com.ariaplume.es.history.service;
 
 import com.ariaplume.es.game.entity.GamePlayer;
 import com.ariaplume.es.game.entity.GameSession;
-import com.ariaplume.es.item.service.result.ItemCardChange;
 import com.ariaplume.es.quest.vo.QuestTriggerResult;
 import com.ariaplume.es.quest.vo.QuestUpdateVO;
 
@@ -25,6 +24,28 @@ public final class GameOperationEventScope implements AutoCloseable {
     private java.util.Set<Long> excludedQuestsDuringDispatch = java.util.Set.of();
     private final List<QuestUpdateVO> questUpdates = new ArrayList<>();
     private final List<String> logs = new ArrayList<>();
+    private String playerMessage;
+    // 只由已执行成功的权威分支记录，随原操作上下文清理，不进入新协议字段。
+    public void recordPlayerMessage(String message){playerMessage=message;logs.add(message);}
+    public String playerMessage(){return playerMessage;}
+    private final List<DeckDraw> deckDraws = new ArrayList<>();
+    private record CreatedReward(long playerId,long rewardId) { }
+    private final List<CreatedReward> createdRewards = new ArrayList<>();
+    private final com.ariaplume.es.game.engine.reward.RewardDisplay display = new com.ariaplume.es.game.engine.reward.RewardDisplay();
+    public com.ariaplume.es.game.engine.reward.RewardDisplay rewardDisplay(){return display;}
+    public void recordCreatedReward(long playerId,long rewardId){createdRewards.add(new CreatedReward(playerId,rewardId));}
+    public List<Long> createdRewardIds(long playerId){return createdRewards.stream().filter(r->r.playerId()==playerId).map(CreatedReward::rewardId).toList();}
+    private Long publicFlowPlayer;
+    private String publicFlowId;
+    private final String publicGroupId = java.util.UUID.randomUUID().toString();
+    private int publicSequence;
+    public String publicGroupId(){return publicGroupId;}
+    public int nextPublicSequence(){return ++publicSequence;}
+    public void bindPublicFlow(long playerId,String flowId){publicFlowPlayer=playerId;publicFlowId=flowId;}
+    public String publicFlowId(long playerId){return Objects.equals(publicFlowPlayer,playerId)?publicFlowId:null;}
+    private record DeckDraw(long playerId,com.ariaplume.es.game.vo.DeckDrawResultVO result) { }
+    public void collectDeckDraw(long playerId,com.ariaplume.es.game.vo.DeckDrawResultVO result){deckDraws.add(new DeckDraw(playerId,result));}
+    public List<com.ariaplume.es.game.vo.DeckDrawResultVO> deckDraws(long playerId){return deckDraws.stream().filter(d->d.playerId()==playerId).map(DeckDraw::result).toList();}
 
     private GameOperationEventScope(Long gameId, String operationId, String actionType,
                                      String origin, Long actorUserId) {
@@ -94,18 +115,7 @@ public final class GameOperationEventScope implements AutoCloseable {
         collect(result);
     }
 
-    public static void recordItemRewards(GameSession session, GamePlayer player, Long playerQuestId,
-                                          String questCode, Long version, List<ItemCardChange> changes) {
-        GameOperationEventScope scope = current();
-        if (changes == null || changes.isEmpty()) return;
-        if (scope == null || !Objects.equals(scope.gameId, session.getId())) {
-            throw new IllegalStateException("任务赠送道具缺少原操作事件上下文");
-        }
-        for (ItemCardChange change : changes) {
-            com.ariaplume.es.quest.event.QuestOperationEvents.item(
-                    session, player, playerQuestId, questCode, version, change);
-        }
-    }
+
 
     public record DeferredEvent(GameSession session, GamePlayer player,
                                 StructuredGameEventService.EventDraft draft,
@@ -114,6 +124,7 @@ public final class GameOperationEventScope implements AutoCloseable {
     @Override
     public void close() {
         deferredEvents.clear();
+        deckDraws.clear();
         excludedQuestsDuringDispatch = java.util.Set.of();
         if (previous == null) CURRENT.remove(); else CURRENT.set(previous);
     }

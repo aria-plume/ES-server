@@ -3,6 +3,11 @@ package com.ariaplume.es.shop.vo;
 import com.ariaplume.es.common.localization.ChineseTextMapper;
 
 public class ReservedShopItemVO {
+    private Long ownerPlayerId;
+    private Long gameItemCardId;
+    public ReservedShopItemVO ownership(long owner,long card){ownerPlayerId=owner;gameItemCardId=card;return this;}
+    public Long getOwnerPlayerId(){return ownerPlayerId;}
+    public Long getGameItemCardId(){return gameItemCardId;}
 
     private Long reservedItemId;
     private Long itemId;
